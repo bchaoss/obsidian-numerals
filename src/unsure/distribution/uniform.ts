@@ -1,5 +1,5 @@
-import type { DistributionSampler, RandomSource } from './types';
-import { MathRandomSource, nextRandom } from './random';
+import type { DistributionSampler, RandomSource } from '../types';
+import { MathRandomSource, nextRandom } from '../random';
 
 export class UniformDistribution implements DistributionSampler {
 	readonly minimum: number;
