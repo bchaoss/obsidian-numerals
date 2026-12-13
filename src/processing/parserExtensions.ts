@@ -1,6 +1,6 @@
 import * as math from 'mathjs';
 
-export type NumeralsMathNode = ReturnType<typeof math.parse>;
+export type NumeralsMathNode = math.MathNode;
 
 export interface ParsedNumeralsExpression {
 	source: string;
