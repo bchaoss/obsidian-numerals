@@ -4,9 +4,9 @@ import {
 	registerParserExtension,
 } from '../processing/parserExtensions';
 
-const NUMBER = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
+const NUMBER = String.raw\`(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\`;
 const RANGE_PATTERN = new RegExp(
-	String.raw`(?<![\w.])([+-]?${NUMBER})\s*(~|\+-)\s*([+-]?${NUMBER})(?![\w.])`,
+	String.raw\`(?<![\w.])([+-]?\${NUMBER})\s*(~|\+-)\s*([+-]?\${NUMBER})(?![\w.])\`,
 	'g'
 );
 
@@ -82,11 +82,11 @@ function extractRanges(source: string): {
 	const transformed = source.replace(
 		RANGE_PATTERN,
 		(raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
-			const placeholder = `__unsure_range_${index++}__`;
+			const placeholder = \`__unsure_range_\${index++}__\`;
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
-				throw new SyntaxError(`Invalid unsure range: ${raw}`);
+				throw new SyntaxError(\`Invalid unsure range: \${raw}\`);
 			}
 			ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
 			return placeholder;
