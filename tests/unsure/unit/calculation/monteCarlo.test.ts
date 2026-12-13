@@ -5,7 +5,12 @@ import { CalculationOptions } from '../../../../src/unsure/types';
 import { parseUnsureExpression } from '../../../../src/unsure/parser';
 import type { CalculationContext, RandomSource } from '../../../../src/unsure/types';
 
-function repeatingRandom(values: number[]): RandomSource {\n\tlet index = 0;\n\treturn { next: () => values[index++ % values.length] };\n}\n\nfunction createContext(): CalculationContext {
+function repeatingRandom(values: number[]): RandomSource {
+	let index = 0;
+	return { next: () => values[index++ % values.length] };
+}
+
+function createContext(): CalculationContext {
 	return {
 		evaluate(node) {
 			return Number(node.compile().evaluate());
