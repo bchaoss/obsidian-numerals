@@ -59,12 +59,11 @@ export function evaluateNumeralsExpression(
 	if (!source.includes('~')) {
 		return math.evaluate(source, scope);
 	}
-	const parsed = parseNumeralsExpression(source);
-	if (parsed.extensionId !== 'unsure') {
-		return math.evaluate(source, scope);
-	}
-
 	try {
+		const parsed = parseNumeralsExpression(source);
+		if (parsed.extensionId !== 'unsure') {
+			return math.evaluate(source, scope);
+		}
 		const options = new CalculationOptions({
 			distribution: settings.unsureDefaultDistribution,
 			confidenceLevel: settings.unsureConfidenceLevel,
