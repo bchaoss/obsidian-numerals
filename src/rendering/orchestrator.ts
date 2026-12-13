@@ -5,6 +5,7 @@ import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
 import { evaluateMathFromSourceStrings } from '../processing/evaluator';
+import { evaluateNumeralsExpression } from '../processing/unsure-adapter';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -265,7 +266,8 @@ export function processAndRenderNumeralsBlockFromSource(
 	const evaluationResult = evaluateMathFromSourceStrings(
 		processedBlock.processedSource,
 		scope,
-		processedBlock.transparentLineIndexes
+		processedBlock.transparentLineIndexes,
+		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings)
 	);
 
 	// Phase 6: Handle side effects (result insertions)
