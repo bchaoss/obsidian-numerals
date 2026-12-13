@@ -5,8 +5,12 @@ import {
 import { registerUnsureParser } from '../../../src/unsure/parser';
 import {
 	evaluateNumeralsExpression,
+	formatNumeralsResult,
+	formatUnsureCalculationResult,
 } from '../../../src/processing/unsure-adapter';
 import { evaluateMathFromSourceStrings } from '../../../src/processing/evaluator';
+import { createResultFormatter } from '../../../src/formatting';
+import { createNumberFormatProfile } from '../../../src/formatting/numberFormat';
 
 describe('Unsure integration adapter', () => {
 	let unregister: (() => void) | undefined;
@@ -26,16 +30,43 @@ describe('Unsure integration adapter', () => {
 		expect(evaluateNumeralsExpression('2 + 3', scope, DEFAULT_SETTINGS)).toBe(5);
 	});
 
+	test('returns numeric interval endpoints for Numerals formatting', () => {
+		const result = formatUnsureCalculationResult({
+			lower: 1.23456,
+			upper: 6.78901,
+			isInvalid: false,
+		} as never);
+		expect(result).toEqual({
+			kind: 'unsure-interval',
+			lower: 1.23456,
+			upper: 6.78901,
+		});
+	});
+
+	test('formats both interval endpoints with Numerals before joining them', () => {
+		const formatter = createResultFormatter({
+			profile: createNumberFormatProfile(DEFAULT_SETTINGS.numberFormat),
+		});
+		const result = formatNumeralsResult({
+			kind: 'unsure-interval',
+			lower: 1.23456,
+			upper: 6.78901,
+		}, formatter);
+		expect(result.text).toBe('1.23456~6.78901');
+		expect(result.tex).toContain('\\sim');
+		expect(result.canonical).toBe('1.23456~6.78901');
+	});
+
 	test('routes range expressions through the Unsure core', () => {
 		const scope = new NumeralsScope();
 		const result = evaluateNumeralsExpression('3~6', scope, DEFAULT_SETTINGS);
-		expect(result).toEqual(expect.stringMatching(/^-?\d+(?:\.\d+)?~-?\d+(?:\.\d+)?$/));
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
 	});
 
 	test('evaluates nested functions with sampled arguments', () => {
 		const scope = new NumeralsScope();
 		const result = evaluateNumeralsExpression('sqrt(3~6)', scope, DEFAULT_SETTINGS);
-		expect(result).toEqual(expect.stringMatching(/^-?\d+(?:\.\d+)?~-?\d+(?:\.\d+)?$/));
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
 	});
 
 	test('does not treat an at modifier as an Unsure syntax marker', () => {
