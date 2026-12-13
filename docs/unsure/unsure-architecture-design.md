@@ -27,7 +27,7 @@ Numerals already has mature basic expression-parsing capabilities, including sup
 Therefore, a layered parsing approach is used:
 
 - Numerals handles basic expression parsing.
-- Unsure extends the parser to handle special uncertainty syntax such as `~` and `+-`.
+- Unsure extends the parser to handle interval syntax using `~`.
 - The two are connected to form an expression structure that Unsure can process.
 
 There is no need to reimplement the basic expression-parsing capabilities that Numerals already provides, nor should Unsure depend on Numerals' internal Parser implementation.
