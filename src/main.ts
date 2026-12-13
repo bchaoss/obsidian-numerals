@@ -38,6 +38,7 @@ import {
 import { getDataviewApi } from './dataview';
 
 import * as math from 'mathjs';
+import { registerUnsureParser } from './unsure/parser';
 
 
 // Modify mathjs internal functions to allow for use of currency symbols
@@ -226,6 +227,7 @@ export default class NumeralsPlugin extends Plugin {
 	}
 
 	async onload() {
+		this.register(registerUnsureParser());
 		await this.loadSettings();
 		this.updateLocale();
 
