@@ -52,9 +52,12 @@ describe('Unsure integration adapter', () => {
 			lower: 1.23456,
 			upper: 6.78901,
 		}, formatter);
-		expect(result.text).toBe('1.23456~6.78901');
-		expect(result.tex).toContain('\\sim');
-		expect(result.canonical).toBe('1.23456~6.78901');
+		const lower = formatter.format(1.23456);
+		const upper = formatter.format(6.78901);
+
+		expect(result.text).toBe(`${lower.text}~${upper.text}`);
+		expect(result.tex).toBe(`${lower.tex} \\sim ${upper.tex}`);
+		expect(result.canonical).toBe(`${lower.canonical}~${upper.canonical}`);
 	});
 
 	test('routes range expressions through the Unsure core', () => {
