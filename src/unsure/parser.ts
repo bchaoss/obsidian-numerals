@@ -1,4 +1,13 @@
-import * as math from 'mathjs';
+import {
+	isAccessorNode,
+	isAssignmentNode,
+	isFunctionNode,
+	isOperatorNode,
+	isParenthesisNode,
+	isSymbolNode,
+	parse as mathParse,
+	type MathNode,
+} from 'mathjs';
 import {
 	ParserExtensionResult,
 	registerParserExtension,
@@ -20,7 +29,7 @@ export interface UnsureRangeNode {
 
 export interface UnsureConstantNode {
 	kind: 'constant';
-	value: math.MathNode;
+	value: MathNode;
 }
 
 export interface UnsureOperatorNode {
@@ -70,7 +79,7 @@ export type UnsureExpressionNode =
 export interface ParsedUnsureExpression {
 	source: string;
 	tree: UnsureExpressionNode;
-	mathNode: math.MathNode;
+	mathNode: MathNode;
 }
 
 function extractRanges(source: string): {
@@ -96,15 +105,15 @@ function extractRanges(source: string): {
 }
 
 function toUnsureTree(
-	node: math.MathNode,
+	node: MathNode,
 	ranges: Map<string, UnsureRangeNode>
 ): UnsureExpressionNode {
-	if (math.isSymbolNode(node)) {
+	if (isSymbolNode(node)) {
 		const range = ranges.get(node.name);
 		return range ?? { kind: 'symbol', name: node.name };
 	}
 
-	if (math.isOperatorNode(node)) {
+	if (isOperatorNode(node)) {
 		return {
 			kind: 'operator',
 			operator: node.op,
@@ -112,7 +121,7 @@ function toUnsureTree(
 		};
 	}
 
-	if (math.isFunctionNode(node)) {
+	if (isFunctionNode(node)) {
 		return {
 			kind: 'function',
 			name: node.fn.toString(),
@@ -120,14 +129,14 @@ function toUnsureTree(
 		};
 	}
 
-	if (math.isParenthesisNode(node)) {
+	if (isParenthesisNode(node)) {
 		return {
 			kind: 'parenthesis',
 			expression: toUnsureTree(node.content, ranges),
 		};
 	}
 
-	if (math.isAccessorNode(node)) {
+	if (isAccessorNode(node)) {
 		return {
 			kind: 'accessor',
 			object: toUnsureTree(node.object, ranges),
@@ -135,7 +144,7 @@ function toUnsureTree(
 		};
 	}
 
-	if (math.isAssignmentNode(node)) {
+	if (isAssignmentNode(node)) {
 		return {
 			kind: 'assignment',
 			name: node.object.toString(),
@@ -149,7 +158,7 @@ function toUnsureTree(
 /** Parse Unsure range syntax while preserving the surrounding mathjs AST. */
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const extracted = extractRanges(source);
-	const mathNode = math.parse(extracted.source);
+	const mathNode = mathParse(extracted.source);
 	return { source, tree: toUnsureTree(mathNode, extracted.ranges), mathNode };
 }
 
