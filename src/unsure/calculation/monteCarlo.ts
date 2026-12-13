@@ -114,8 +114,6 @@ function compileNode(
 		case 'constant':
 		case 'symbol':
 			return () => context.evaluate(getMathNode(node));
-		case 'range':
-			return () => node.lower;
 	}
 }
 
