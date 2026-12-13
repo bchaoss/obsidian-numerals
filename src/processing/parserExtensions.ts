@@ -21,13 +21,7 @@ export interface ParserExtension {
 
 const parserExtensions = new Map<string, ParserExtension>();
 
-/**
- * Register a parser extension. Extensions are tried in registration order
- * before the standard mathjs parser.
- *
- * Registering an existing id replaces its implementation without changing
- * its position in the registry.
- */
+/** Register a parser extension. Extensions are tried in registration order. */
 export function registerParserExtension(extension: ParserExtension): () => void {
 	if (!extension.id.trim()) {
 		throw new Error('Parser extension id must not be empty.');
@@ -41,24 +35,18 @@ export function registerParserExtension(extension: ParserExtension): () => void 
 	};
 }
 
-/** Parse an expression through registered extensions, then mathjs. */
+/** Parse through registered extensions, falling back to the standard mathjs parser. */
 export function parseNumeralsExpression(source: string): ParsedNumeralsExpression {
 	for (const extension of parserExtensions.values()) {
 		const result = extension.parse(source);
 		if (result !== null) {
-			return {
-				source,
-				node: result.node,
-				extensionId: extension.id,
-				metadata: result.metadata,
-			};
+			return { source, node: result.node, extensionId: extension.id, metadata: result.metadata };
 		}
 	}
-
 	return { source, node: math.parse(source) };
 }
 
-/** Clear registered extensions. Intended for isolated tests. */
+/** Clear registered extensions for isolated tests. */
 export function clearParserExtensions(): void {
 	parserExtensions.clear();
 }
