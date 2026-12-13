@@ -120,8 +120,6 @@ function compileNode(
 		}
 		case 'parenthesis':
 			return compileNode(node.expression, context, options, random, inherited);
-		case 'parameterized':
-			throw new Error('Parameterized nodes must be resolved before compilation.');
 		case 'accessor':
 		case 'assignment':
 			throw new SyntaxError('Uncertain values in accessors and assignments are not supported.');
