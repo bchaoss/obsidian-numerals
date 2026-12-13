@@ -34,35 +34,41 @@ export interface UnsureConstantNode {
 
 export interface UnsureOperatorNode {
 	kind: 'operator';
+	mathNode: MathNode;
 	operator: string;
 	args: UnsureExpressionNode[];
 }
 
 export interface UnsureFunctionNode {
 	kind: 'function';
+	mathNode: MathNode;
 	name: string;
 	args: UnsureExpressionNode[];
 }
 
 export interface UnsureParenthesisNode {
 	kind: 'parenthesis';
+	mathNode: MathNode;
 	expression: UnsureExpressionNode;
 }
 
 export interface UnsureAccessorNode {
 	kind: 'accessor';
+	mathNode: MathNode;
 	object: UnsureExpressionNode;
 	index: UnsureExpressionNode;
 }
 
 export interface UnsureAssignmentNode {
 	kind: 'assignment';
+	mathNode: MathNode;
 	name: string;
 	expression: UnsureExpressionNode;
 }
 
 export interface UnsureSymbolNode {
 	kind: 'symbol';
+	mathNode: MathNode;
 	name: string;
 }
 
@@ -110,12 +116,13 @@ function toUnsureTree(
 ): UnsureExpressionNode {
 	if (isSymbolNode(node)) {
 		const range = ranges.get(node.name);
-		return range ?? { kind: 'symbol', name: node.name };
+		return range ?? { kind: 'symbol', name: node.name, mathNode: node };
 	}
 
 	if (isOperatorNode(node)) {
 		return {
 			kind: 'operator',
+			mathNode: node,
 			operator: node.op,
 			args: node.args.map(arg => toUnsureTree(arg, ranges)),
 		};
@@ -124,6 +131,7 @@ function toUnsureTree(
 	if (isFunctionNode(node)) {
 		return {
 			kind: 'function',
+			mathNode: node,
 			name: node.fn.toString(),
 			args: node.args.map(arg => toUnsureTree(arg, ranges)),
 		};
@@ -132,6 +140,7 @@ function toUnsureTree(
 	if (isParenthesisNode(node)) {
 		return {
 			kind: 'parenthesis',
+			mathNode: node,
 			expression: toUnsureTree(node.content, ranges),
 		};
 	}
@@ -139,6 +148,7 @@ function toUnsureTree(
 	if (isAccessorNode(node)) {
 		return {
 			kind: 'accessor',
+			mathNode: node,
 			object: toUnsureTree(node.object, ranges),
 			index: toUnsureTree(node.index, ranges),
 		};
@@ -147,6 +157,7 @@ function toUnsureTree(
 	if (isAssignmentNode(node)) {
 		return {
 			kind: 'assignment',
+			mathNode: node,
 			name: node.object.toString(),
 			expression: toUnsureTree(node.value, ranges),
 		};
