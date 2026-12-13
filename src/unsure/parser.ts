@@ -1,3 +1,11 @@
+import {
+	AccessorNode,
+	AssignmentNode,
+	FunctionNode,
+	OperatorNode,
+	ParenthesisNode,
+	SymbolNode,
+} from 'mathjs';
 import * as math from 'mathjs';
 import {
 	ParserExtensionResult,
@@ -6,7 +14,7 @@ import {
 
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 const RANGE_PATTERN = new RegExp(
-	'(?<![\\w.])([+-]?' + NUMBER + ')\\s*(~|\\+-)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
+	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~|\\+-)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
 	'g'
 );
 
@@ -81,7 +89,7 @@ function extractRanges(source: string): {
 	let index = 0;
 	const transformed = source.replace(
 		RANGE_PATTERN,
-		(raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
+		(raw, prefix: string, lowerText: string, operator: '~' | '+-', upperText: string) => {
 			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
@@ -89,7 +97,7 @@ function extractRanges(source: string): {
 				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
 			ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
-			return placeholder;
+			return prefix + placeholder;
 		}
 	);
 	return { source: transformed, ranges };
@@ -99,12 +107,12 @@ function toUnsureTree(
 	node: math.MathNode,
 	ranges: Map<string, UnsureRangeNode>
 ): UnsureExpressionNode {
-	if (node.isSymbolNode) {
+	if (node instanceof SymbolNode) {
 		const range = ranges.get(node.name);
 		return range ?? { kind: 'symbol', name: node.name };
 	}
 
-	if (node.isOperatorNode) {
+	if (node instanceof OperatorNode) {
 		return {
 			kind: 'operator',
 			operator: node.op,
@@ -112,7 +120,7 @@ function toUnsureTree(
 		};
 	}
 
-	if (node.isFunctionNode) {
+	if (node instanceof FunctionNode) {
 		return {
 			kind: 'function',
 			name: node.name ?? node.fn.toString(),
@@ -120,11 +128,11 @@ function toUnsureTree(
 		};
 	}
 
-	if (node.isParenthesisNode) {
+	if (node instanceof ParenthesisNode) {
 		return { kind: 'parenthesis', expression: toUnsureTree(node.content, ranges) };
 	}
 
-	if (node.isAccessorNode) {
+	if (node instanceof AccessorNode) {
 		return {
 			kind: 'accessor',
 			object: toUnsureTree(node.object, ranges),
@@ -132,7 +140,7 @@ function toUnsureTree(
 		};
 	}
 
-	if (node.isAssignmentNode) {
+	if (node instanceof AssignmentNode) {
 		return {
 			kind: 'assignment',
 			name: node.object.toString(),
