@@ -107,6 +107,9 @@ function parseModifier(modifier: string): UnsureParameters {
 	if (!match) throw new SyntaxError('Invalid unsure parameter modifier: ' + modifier);
 	if (modifier.toLowerCase() === '@u') return { distribution: 'uniform' };
 	const confidenceLevel = Number(match[1] ?? match[2]);
+	if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 100) {
+		throw new RangeError('Confidence level must be greater than 0 and less than 100.');
+	}
 	return { distribution: 'normal', confidenceLevel };
 }
 
@@ -194,12 +197,8 @@ function toUnsureTree(
 /** Parse Unsure range syntax while preserving the surrounding mathjs AST. */
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const trimmed = source.trimEnd();
-	const outerModifier = trimmed.endsWith(')')
-		? trimmed.match(/\s*(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|u))$/i)
-		: null;
-	const expressionSource = outerModifier
-		? trimmed.slice(0, outerModifier.index).trimEnd()
-		: source;
+	const outerModifier = trimmed.match(/^(.*\))\s+(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|u))$/i);
+	const expressionSource = outerModifier ? outerModifier[1] : source;
 	const extracted = extractRanges(expressionSource);
 	const mathNode = mathParse(extracted.source);
 	const tree = toUnsureTree(mathNode, extracted.ranges);
