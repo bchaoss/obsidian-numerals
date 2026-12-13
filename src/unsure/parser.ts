@@ -113,18 +113,26 @@ function toUnsureTree(
 	}
 
 	if (node instanceof OperatorNode) {
+		const operatorNode = node as unknown as {
+			op: string;
+			args: math.MathNode[];
+		};
 		return {
 			kind: 'operator',
-			operator: node.op,
-			args: node.args.map(arg => toUnsureTree(arg, ranges)),
+			operator: operatorNode.op,
+			args: operatorNode.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
 
 	if (node instanceof FunctionNode) {
+		const functionNode = node as unknown as {
+			fn: string;
+			args: math.MathNode[];
+		};
 		return {
 			kind: 'function',
-			name: node.name ?? node.fn.toString(),
-			args: node.args.map(arg => toUnsureTree(arg, ranges)),
+			name: functionNode.fn,
+			args: functionNode.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
 
@@ -133,18 +141,26 @@ function toUnsureTree(
 	}
 
 	if (node instanceof AccessorNode) {
+		const accessorNode = node as unknown as {
+			object: math.MathNode;
+			index: math.MathNode;
+		};
 		return {
 			kind: 'accessor',
-			object: toUnsureTree(node.object, ranges),
-			index: toUnsureTree(node.index, ranges),
+			object: toUnsureTree(accessorNode.object, ranges),
+			index: toUnsureTree(accessorNode.index, ranges),
 		};
 	}
 
 	if (node instanceof AssignmentNode) {
+		const assignmentNode = node as unknown as {
+			object: math.MathNode;
+			value: math.MathNode;
+		};
 		return {
 			kind: 'assignment',
-			name: node.object.toString(),
-			expression: toUnsureTree(node.value, ranges),
+			name: assignmentNode.object.toString(),
+			expression: toUnsureTree(assignmentNode.value, ranges),
 		};
 	}
 
