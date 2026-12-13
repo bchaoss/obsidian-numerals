@@ -1,4 +1,4 @@
-import { parseUnsureExpression } from '../../src/unsure/parser';
+import { parseUnsureExpression, registerUnsureParser } from '../../src/unsure/parser';
 import {
 	clearParserExtensions,
 	parseNumeralsExpression,
@@ -86,4 +86,29 @@ describe('Unsure expression parser', () => {
 			clearParserExtensions();
 		}
 	});
+	test('registers the actual Unsure parser with the Numerals parser extension', () => {
+		clearParserExtensions();
+		const unregister = registerUnsureParser();
+		try {
+			const extended = parseNumeralsExpression('(3~6 + 2~4)');
+			expect(extended.extensionId).toBe('unsure');
+			expect(extended.node).toBeInstanceOf(math.ParenthesisNode);
+			expect(extended.metadata).toMatchObject({
+				kind: 'parenthesis',
+				expression: {
+					kind: 'operator',
+					operator: '+',
+					args: [{ kind: 'range', lower: 3, upper: 6 }, { kind: 'range', lower: 2, upper: 4 }],
+				},
+			});
+
+			const standard = parseNumeralsExpression('3 + 6');
+			expect(standard.extensionId).toBeUndefined();
+			expect(standard.node).toBeInstanceOf(math.OperatorNode);
+		} finally {
+			unregister();
+			clearParserExtensions();
+		}
+	});
+
 });
