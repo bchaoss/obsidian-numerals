@@ -35,7 +35,7 @@ describe('Unsure integration adapter', () => {
 	test('evaluates nested functions with sampled arguments', () => {
 		const scope = new NumeralsScope();
 		const result = evaluateNumeralsExpression('sqrt(3~6)', scope, DEFAULT_SETTINGS);
-		expect(result).toEqual(expect.stringMatching(/^\\d+(?:\\.\\d+)?~\\d+(?:\\.\\d+)?$/));
+		expect(result).toEqual(expect.stringMatching(/^-?\d+(?:\.\d+)?~-?\d+(?:\.\d+)?$/));
 	});
 
 	test('does not route expressions based only on an at modifier', () => {
