@@ -99,9 +99,9 @@ Numerals converts these errors into messages or rendered output consistent with 
 
 ## 4. Testing Architecture
 
-The Unsure core module has independent unit tests in `tests/unsure/unit/` to verify its calculation logic without depending on the Obsidian environment. Tests cover core functionality such as parsing, sampling, distributions, statistics, and error handling.
+The Unsure core module has independent unit tests in `tests/unsure/unit/` to verify its calculation logic without depending on the Obsidian environment. Tests cover core functionality such as parsing, sampling, distributions, and statistics.
 
-Numerals integration tests are located in `tests/unsure/integration/`. They verify the integration between Numerals and Unsure, including the connection between basic expression parsing and special syntax, context and variable passing, calculation-option passing, result return, error handling, and final rendering.
+Numerals integration tests are located in `tests/unsure/integration/`. They verify the integration between Numerals and Unsure, including the connection between basic expression parsing and special syntax, context and variable passing, calculation-option passing, result return, and final rendering.
 
 ## 5. Overall Data Flow
 
