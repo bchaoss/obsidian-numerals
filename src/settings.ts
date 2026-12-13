@@ -168,8 +168,8 @@ export class NumeralsSettingTab extends PluginSettingTab {
 			});
 
 		new Setting(containerEl)
-			.setName('Default Normal confidence level')
-			.setDesc('Confidence level percentage used by Normal distribution unless overridden locally.')
+			.setName('Default normal confidence level')
+			.setDesc('Confidence level percentage used by normal distribution unless overridden locally.')
 			.addText(text => text
 				.setPlaceholder('95')
 				.setValue(String(this.plugin.settings.unsureConfidenceLevel))
