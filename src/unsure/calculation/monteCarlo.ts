@@ -1,12 +1,10 @@
 import type { MathNode } from 'mathjs';
 import { NormalDistribution, UniformDistribution } from '../distribution';
 import { MathRandomSource } from '../random';
-import type {
-	CalculationContext,
-	CalculationOptions,
-	DistributionSampler,
-	MonteCarloOptions,
-	RandomSource,
+import { CalculationOptions, type CalculationContext,
+	type DistributionSampler,
+	type MonteCarloOptions,
+	type RandomSource,
 } from '../types';
 import type {
 	UnsureExpressionNode,
