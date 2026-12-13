@@ -14,7 +14,7 @@ import {
 } from '../processing/parserExtensions';
 
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
-const MODIFIER_PATTERN = /@(?:n(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)n|u)/i;
+const MODIFIER_PATTERN = /@(?:n(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)n|u)/i;
 const RANGE_PATTERN = new RegExp(
 	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u)))?',
 	'gi'
@@ -195,7 +195,7 @@ function toUnsureTree(
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const trimmed = source.trimEnd();
 	const outerModifier = trimmed.endsWith(')')
-		? trimmed.match(/\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u))$/i)
+		? trimmed.match(/\s*(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|u))$/i)
 		: null;
 	const expressionSource = outerModifier
 		? trimmed.slice(0, outerModifier.index).trimEnd()
