@@ -4,9 +4,9 @@ import {
 	registerParserExtension,
 } from '../processing/parserExtensions';
 
-const NUMBER = String.raw`(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?`;
+const NUMBER = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
 const RANGE_PATTERN = new RegExp(
-	String.raw`(?<![\\w.])([+-]?${NUMBER})\\s*(~|\\+-)\\s*([+-]?${NUMBER})(?![\\w.])`,
+	String.raw`(?<![\w.])([+-]?${NUMBER})\s*(~|\+-)\s*([+-]?${NUMBER})(?![\w.])`,
 	'g'
 );
 
@@ -70,11 +70,7 @@ export type UnsureExpressionNode =
 export interface ParsedUnsureExpression {
 	source: string;
 	tree: UnsureExpressionNode;
-}
-
-interface RangeReplacement {
-	placeholder: string;
-	node: UnsureRangeNode;
+	mathNode: math.MathNode;
 }
 
 function extractRanges(source: string): {
@@ -83,16 +79,19 @@ function extractRanges(source: string): {
 } {
 	const ranges = new Map<string, UnsureRangeNode>();
 	let index = 0;
-	const transformed = source.replace(RANGE_PATTERN, (raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
-		const placeholder = `__unsure_range_${index++}__`;
-		const lower = Number(lowerText);
-		const upper = Number(upperText);
-		if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
-			throw new SyntaxError(`Invalid unsure range: ${raw}`);
+	const transformed = source.replace(
+		RANGE_PATTERN,
+		(raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
+			const placeholder = `__unsure_range_${index++}__`;
+			const lower = Number(lowerText);
+			const upper = Number(upperText);
+			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
+				throw new SyntaxError(`Invalid unsure range: ${raw}`);
+			}
+			ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
+			return placeholder;
 		}
-		ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
-		return placeholder;
-	});
+	);
 	return { source: transformed, ranges };
 }
 
@@ -116,7 +115,7 @@ function toUnsureTree(
 	if (node.isFunctionNode) {
 		return {
 			kind: 'function',
-			name: node.name,
+			name: node.name ?? node.fn.toString(),
 			args: node.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
@@ -147,13 +146,14 @@ function toUnsureTree(
 	return { kind: 'constant', value: node };
 }
 
-/** Parse Unsure range syntax and retain the surrounding mathjs expression structure. */
+/** Parse Unsure range syntax while preserving the surrounding mathjs AST. */
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const extracted = extractRanges(source);
 	const mathNode = math.parse(extracted.source);
 	return {
 		source,
 		tree: toUnsureTree(mathNode, extracted.ranges),
+		mathNode,
 	};
 }
 
@@ -162,13 +162,14 @@ export function registerUnsureParser(): () => void {
 	return registerParserExtension({
 		id: 'unsure',
 		parse(source): ParserExtensionResult | null {
-			if (!RANGE_PATTERN.test(source)) {
-				RANGE_PATTERN.lastIndex = 0;
+			RANGE_PATTERN.lastIndex = 0;
+			const hasRange = RANGE_PATTERN.test(source);
+			RANGE_PATTERN.lastIndex = 0;
+			if (!hasRange) {
 				return null;
 			}
-			RANGE_PATTERN.lastIndex = 0;
 			const parsed = parseUnsureExpression(source);
-			return { node: math.parse('0'), metadata: parsed.tree };
+			return { node: parsed.mathNode, metadata: parsed.tree };
 		},
 	});
 }
