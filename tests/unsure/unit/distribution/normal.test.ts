@@ -43,6 +43,7 @@ describe('NormalDistribution', () => {
 		[Number.NaN, 1, 95],
 		[0, Number.POSITIVE_INFINITY, 95],
 		[2, 2, 95],
+		[-Number.MAX_VALUE, Number.MAX_VALUE, 95],
 		[0, 1, 0],
 		[0, 1, 100],
 	] as const)('rejects invalid bounds or confidence', (minimum, maximum, confidence) => {
