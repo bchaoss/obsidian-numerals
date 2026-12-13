@@ -152,6 +152,36 @@ export class NumeralsSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 		.setHeading()
+		.setName('Unsure calculation');
+
+		new Setting(containerEl)
+			.setName('Default distribution')
+			.setDesc('Distribution used for uncertain numbers without a local modifier.')
+			.addDropdown(dropDown => {
+				dropDown.addOption('normal', 'Normal');
+				dropDown.addOption('uniform', 'Uniform');
+				dropDown.setValue(this.plugin.settings.unsureDefaultDistribution);
+				dropDown.onChange(async value => {
+					this.plugin.settings.unsureDefaultDistribution = value as 'normal' | 'uniform';
+					await this.plugin.saveSettings();
+				});
+			});
+
+		new Setting(containerEl)
+			.setName('Default Normal confidence level')
+			.setDesc('Confidence level percentage used by Normal distribution unless overridden locally.')
+			.addText(text => text
+				.setPlaceholder('95')
+				.setValue(String(this.plugin.settings.unsureConfidenceLevel))
+				.onChange(async value => {
+					const confidenceLevel = Number(value);
+					if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 100) return;
+					this.plugin.settings.unsureConfidenceLevel = confidenceLevel;
+					await this.plugin.saveSettings();
+				}));
+
+		new Setting(containerEl)
+		.setHeading()
 		.setName('Auto-complete suggestion settings');		
 
 		new Setting(containerEl)
