@@ -3,9 +3,9 @@ import { calculateMonteCarlo } from '../../../../src/unsure/calculation/monteCar
 import { SeededRandom } from '../../../../src/unsure/random';
 import { CalculationOptions } from '../../../../src/unsure/types';
 import { parseUnsureExpression } from '../../../../src/unsure/parser';
-import type { CalculationContext } from '../../../../src/unsure/types';
+import type { CalculationContext, RandomSource } from '../../../../src/unsure/types';
 
-function createContext(): CalculationContext {
+function repeatingRandom(values: number[]): RandomSource {\n\tlet index = 0;\n\treturn { next: () => values[index++ % values.length] };\n}\n\nfunction createContext(): CalculationContext {
 	return {
 		evaluate(node) {
 			return Number(node.compile().evaluate());
@@ -108,7 +108,7 @@ describe('Unsure Monte Carlo calculation', () => {
 			parseUnsureExpression('1~2 / (3~6 - 4.5)').tree,
 			context,
 			new CalculationOptions({ distribution: 'uniform' }),
-			{ iterations: 100, random: new SeededRandom(3) }
+			{ iterations: 90, random: repeatingRandom([0.1, 0.5, 0.1, 0.25, 0.1, 0.25]) }
 		);
 
 		expect(result.isInvalid).toBe(false);
