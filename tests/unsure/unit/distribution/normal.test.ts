@@ -15,6 +15,12 @@ describe('NormalDistribution', () => {
 		expect(distribution.standardDeviation).toBeCloseTo(4 / (2 * 2.5758293), 5);
 	});
 
+	test('keeps high-confidence quantiles finite near 100%', () => {
+		const distribution = NormalDistribution.fromBounds(0, 1, 99.99999999999999);
+		expect(Number.isFinite(distribution.standardDeviation)).toBe(true);
+		expect(distribution.standardDeviation).toBeGreaterThan(0);
+	});
+
 	test('creates bounds from a value and distance', () => {
 		const distribution = NormalDistribution.fromValueAndDistance(5, 2);
 		expect(distribution.minimum).toBe(3);
