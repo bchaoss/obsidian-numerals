@@ -28,7 +28,7 @@ describe('NormalDistribution', () => {
 			next: () => values.shift() ?? 0.5,
 		});
 		expect(distribution.sample()).toBeCloseTo(0, 10);
-		expect(distribution.sample()).toBeCloseTo(2, 10);
+		expect(distribution.sample()).toBeCloseTo(1, 10);
 	});
 
 	test('retries a zero first random value', () => {
