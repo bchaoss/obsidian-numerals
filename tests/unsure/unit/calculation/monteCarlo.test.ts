@@ -1,4 +1,4 @@
-import { evaluate } from 'mathjs';
+import { evaluate, type MathNode } from 'mathjs';
 import { calculateMonteCarlo } from '../../../../src/unsure/calculation/monteCarlo';
 import { SeededRandom } from '../../../../src/unsure/random';
 import { CalculationOptions } from '../../../../src/unsure/types';
@@ -35,7 +35,7 @@ describe('Unsure Monte Carlo calculation', () => {
 	});
 
 	test('precomputes deterministic subexpressions once before sampling', () => {
-		const evaluateNode = jest.fn((node) => Number(node.compile().evaluate()));
+		const evaluateNode = jest.fn((node: MathNode) => Number(node.compile().evaluate()));
 		const result = calculateMonteCarlo(
 			parseUnsureExpression('(3~6 + 2~4) * sqrt(5)').tree,
 			{ ...context, evaluate: evaluateNode },
