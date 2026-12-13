@@ -1,7 +1,5 @@
-/** Probability distributions supported by the original Unsure implementation. */
 export type ProbabilityDistribution = 'normal' | 'uniform';
 
-/** Options shared by Unsure distribution samplers and later calculation stages. */
 export class CalculationOptions {
 	readonly distribution: ProbabilityDistribution;
 	readonly confidenceLevel: number;
@@ -29,12 +27,10 @@ export class CalculationOptions {
 	}
 }
 
-/** A source of uniformly distributed pseudorandom values in [0, 1). */
 export interface RandomSource {
 	next(): number;
 }
 
-/** A sampler that emits one value per call. */
 export interface DistributionSampler {
 	sample(): number;
 }
