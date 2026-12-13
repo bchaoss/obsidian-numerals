@@ -347,12 +347,6 @@ export default class NumeralsPlugin extends Plugin {
 			this.settings.unsureConfidenceLevel = DEFAULT_SETTINGS.unsureConfidenceLevel;
 			shouldSaveSettings = true;
 		}
-		if (this.settings.unsureDefaultDistribution !== 'normal' && this.settings.unsureDefaultDistribution !== 'uniform') {
-			this.settings.unsureDefaultDistribution = DEFAULT_SETTINGS.unsureDefaultDistribution;
-		}
-		if (!Number.isFinite(this.settings.unsureConfidenceLevel) || this.settings.unsureConfidenceLevel <= 0 || this.settings.unsureConfidenceLevel >= 100) {
-			this.settings.unsureConfidenceLevel = DEFAULT_SETTINGS.unsureConfidenceLevel;
-		}
 		if (shouldSaveSettings) {
 			await this.saveSettings();
 		}
