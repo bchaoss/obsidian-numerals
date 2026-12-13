@@ -1,9 +1,9 @@
-import { parseUnsureExpression, registerUnsureParser } from '../../src/unsure/parser';
+import { parseUnsureExpression, registerUnsureParser } from '../../../../src/unsure/parser';
 import {
 	clearParserExtensions,
 	parseNumeralsExpression,
 	registerParserExtension,
-} from '../../src/processing/parserExtensions';
+} from '../../../../src/processing/parserExtensions';
 import * as math from 'mathjs';
 
 describe('Unsure expression parser', () => {
