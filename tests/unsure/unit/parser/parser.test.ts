@@ -31,6 +31,30 @@ describe('Unsure expression parser', () => {
 		});
 	});
 
+	test.each([
+		['3~6 @N95', { distribution: 'normal', confidenceLevel: 95 }],
+		['3~6 @95N', { distribution: 'normal', confidenceLevel: 95 }],
+		['3~6 @n90', { distribution: 'normal', confidenceLevel: 90 }],
+		['3~6 @U', { distribution: 'uniform' }],
+	] as const)('parses local parameters in %s', (source, parameters) => {
+		const result = parseUnsureExpression(source);
+		expect(result.tree).toMatchObject({ kind: 'range', parameters });
+	});
+
+	test('parses expression-level parameters', () => {
+		const result = parseUnsureExpression('(3~6 + 2~4) @N95');
+		expect(result.tree).toMatchObject({
+			kind: 'parameterized',
+			parameters: { distribution: 'normal', confidenceLevel: 95 },
+			expression: { kind: 'parenthesis', expression: { kind: 'operator', operator: '+' } },
+		});
+	});
+
+	test('rejects invalid local confidence levels', () => {
+		expect(() => parseUnsureExpression('3~6 @N100')).toThrow(RangeError);
+		expect(() => parseUnsureExpression('(3~6 + 2~4) @0N')).toThrow(RangeError);
+	});
+
 	test('does not interpret +- as Unsure range syntax', () => {
 		const result = parseUnsureExpression('3+-6');
 		expect(result.tree).toMatchObject({
