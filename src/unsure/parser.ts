@@ -137,7 +137,13 @@ function toUnsureTree(
 	}
 
 	if (node instanceof ParenthesisNode) {
-		return { kind: 'parenthesis', expression: toUnsureTree(node.content, ranges) };
+		const parenthesisNode = node as unknown as {
+			content: math.MathNode;
+		};
+		return {
+			kind: 'parenthesis',
+			expression: toUnsureTree(parenthesisNode.content, ranges),
+		};
 	}
 
 	if (node instanceof AccessorNode) {
