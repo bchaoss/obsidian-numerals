@@ -177,12 +177,13 @@ obsidian-numerals/
 │   └── ...
 │
 ├── tests/
-│   ├── unsure/                         # Unsure core unit tests
-│   │   ├── parser/
-│   │   ├── calculation/
-│   │   ├── distribution/
-│   │   └── statistics/
-│   └── integration/                    # Unsure integration tests
+│   └── unsure/                         # All Unsure-related tests
+│       ├── unit/                       # Unsure core unit tests
+│       │   ├── parser/
+│       │   ├── calculation/
+│       │   ├── distribution/
+│       │   └── statistics/
+│       └── integration/                # Numerals–Unsure integration tests
 │
 ├── docs/
 ├── manifest.json
