@@ -11,9 +11,13 @@ export class UniformDistribution implements DistributionSampler {
 		if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum >= maximum) {
 			throw new RangeError('Minimum and maximum must be finite, and minimum must be lower than maximum.');
 		}
+		const distance = maximum - minimum;
+		if (!Number.isFinite(distance)) {
+			throw new RangeError('The interval width must be finite.');
+		}
 		this.minimum = minimum;
 		this.maximum = maximum;
-		this.distance = maximum - minimum;
+		this.distance = distance;
 		this.random = random;
 	}
 
