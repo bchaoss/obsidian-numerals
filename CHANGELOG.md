@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Added
+- Add reusable Uniform and Normal distribution samplers with injectable random sources and seeded random generation for reproducible calculations.
 - Register installed-candidate manual acceptance with a default-branch stub that always fails without inspecting inputs or running project code; only the owner selects the separately reviewed recovery workflow.
 - Per-expression TeX rendering for Inline Numerals via the new `#$:` (result only) and `#$=:` (equation) trigger prefixes, which render with MathJax in both Live Preview and Reading mode. Both prefixes are configurable in settings. (Closes #161)
 - Block-level `@format` and `@decimalPlaces` directives for overriding result presentation without changing calculated values. (Closes #75, #140)
