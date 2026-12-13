@@ -8,6 +8,7 @@ import { CalculationOptions, type CalculationContext,
 } from '../types';
 import type {
 	UnsureExpressionNode,
+	UnsureParameters,
 	UnsureRangeNode,
 } from '../parser';
 
@@ -17,7 +18,7 @@ const DISPLAYED_CONFIDENCE_LEVEL = 95.45;
 
 type Formula = () => number;
 
-function getMathNode(node: Exclude<UnsureExpressionNode, UnsureRangeNode>): MathNode {
+function getMathNode(node: Exclude<UnsureExpressionNode, UnsureRangeNode | { kind: 'parameterized' }>): MathNode {
 	return node.kind === 'constant' ? node.value : node.mathNode;
 }
 
@@ -29,6 +30,8 @@ function containsRange(node: UnsureExpressionNode): boolean {
 		case 'function':
 			return node.args.some(containsRange);
 		case 'parenthesis':
+			return containsRange(node.expression);
+		case 'parameterized':
 			return containsRange(node.expression);
 		case 'accessor':
 			return containsRange(node.object) || containsRange(node.index);
@@ -43,6 +46,7 @@ function containsRange(node: UnsureExpressionNode): boolean {
 function createRangeSampler(
 	node: UnsureRangeNode,
 	options: CalculationOptions,
+	inherited: UnsureParameters,
 	random: RandomSource
 ): DistributionSampler | null {
 	if (node.lower > node.upper) {
@@ -50,12 +54,15 @@ function createRangeSampler(
 	}
 	if (node.lower === node.upper) return null;
 
-	return options.distribution === 'uniform'
+	const parameters = { ...inherited, ...node.parameters };
+	const distribution = parameters.distribution ?? options.distribution;
+	const confidenceLevel = parameters.confidenceLevel ?? options.confidenceLevel;
+	return distribution === 'uniform'
 		? new UniformDistribution(node.lower, node.upper, random)
 		: NormalDistribution.fromBounds(
 			node.lower,
 			node.upper,
-			options.confidenceLevel,
+			confidenceLevel,
 			random
 		);
 }
@@ -64,10 +71,15 @@ function compileNode(
 	node: UnsureExpressionNode,
 	context: CalculationContext,
 	options: CalculationOptions,
-	random: RandomSource
+	random: RandomSource,
+	inherited: UnsureParameters = {}
 ): Formula {
+	if (node.kind === 'parameterized') {
+		return compileNode(node.expression, context, options, random, { ...inherited, ...node.parameters });
+	}
+
 	if (node.kind === 'range') {
-		const sampler = createRangeSampler(node, options, random);
+		const sampler = createRangeSampler(node, options, inherited, random);
 		return sampler ? () => sampler.sample() : () => node.lower;
 	}
 
@@ -78,7 +90,7 @@ function compileNode(
 
 	switch (node.kind) {
 		case 'operator': {
-			const args = node.args.map(arg => compileNode(arg, context, options, random));
+			const args = node.args.map(arg => compileNode(arg, context, options, random, inherited));
 			if (args.length === 1 && node.operator === '+') {
 				return () => args[0]();
 			}
@@ -107,7 +119,9 @@ function compileNode(
 			return () => context.evaluateFunction(node.name, args.map(argument => argument()));
 		}
 		case 'parenthesis':
-			return compileNode(node.expression, context, options, random);
+			return compileNode(node.expression, context, options, random, inherited);
+		case 'parameterized':
+			throw new Error('Parameterized nodes must be resolved before compilation.');
 		case 'accessor':
 		case 'assignment':
 			throw new SyntaxError('Uncertain values in accessors and assignments are not supported.');
