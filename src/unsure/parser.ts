@@ -205,7 +205,7 @@ export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	return {
 		source,
 		tree: outerModifier
-			? { kind: 'parameterized', parameters: parseModifier(outerModifier[1]), expression: tree }
+			? { kind: 'parameterized', parameters: parseModifier(outerModifier[2]), expression: tree }
 			: tree,
 		mathNode,
 	};
