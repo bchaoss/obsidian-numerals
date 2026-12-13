@@ -91,6 +91,72 @@ describe('Unsure Monte Carlo calculation', () => {
 		expect(result.confidenceLevel).toBe(95.45);
 	});
 
+	test('local distribution and confidence modifiers override global defaults', () => {
+		const uniformWithNormalDefault = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @U').tree,
+			context,
+			new CalculationOptions({ distribution: 'normal', confidenceLevel: 90 }),
+			{ iterations: 500, random: new SeededRandom(31) }
+		);
+		const uniformWithUniformDefault = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @U').tree,
+			context,
+			new CalculationOptions({ distribution: 'uniform' }),
+			{ iterations: 500, random: new SeededRandom(31) }
+		);
+		expect(uniformWithNormalDefault.lower).toBe(uniformWithUniformDefault.lower);
+		expect(uniformWithNormalDefault.upper).toBe(uniformWithUniformDefault.upper);
+
+		const normalWithUniformDefault = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @N90').tree,
+			context,
+			new CalculationOptions({ distribution: 'uniform' }),
+			{ iterations: 500, random: new SeededRandom(31) }
+		);
+		const normalWithNormalDefault = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @N90').tree,
+			context,
+			new CalculationOptions({ distribution: 'normal', confidenceLevel: 90 }),
+			{ iterations: 500, random: new SeededRandom(31) }
+		);
+		expect(normalWithUniformDefault.lower).toBe(normalWithNormalDefault.lower);
+		expect(normalWithUniformDefault.upper).toBe(normalWithNormalDefault.upper);
+	});
+
+	test('propagates expression-level parameters to every uncertain number', () => {
+		const propagated = calculateMonteCarlo(
+			parseUnsureExpression('(3~6 + 2~4) @N95').tree,
+			context,
+			new CalculationOptions({ distribution: 'uniform' }),
+			{ iterations: 500, random: new SeededRandom(37) }
+		);
+		const explicit = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @N95 + 2~4 @N95').tree,
+			context,
+			new CalculationOptions({ distribution: 'uniform' }),
+			{ iterations: 500, random: new SeededRandom(37) }
+		);
+		expect(propagated.lower).toBe(explicit.lower);
+		expect(propagated.upper).toBe(explicit.upper);
+	});
+
+	test('local parameters take precedence over inherited expression parameters', () => {
+		const inherited = calculateMonteCarlo(
+			parseUnsureExpression('(3~6 @U + 2~4) @N95').tree,
+			context,
+			new CalculationOptions({ distribution: 'normal', confidenceLevel: 90 }),
+			{ iterations: 500, random: new SeededRandom(41) }
+		);
+		const explicit = calculateMonteCarlo(
+			parseUnsureExpression('3~6 @U + 2~4 @N95').tree,
+			context,
+			new CalculationOptions({ distribution: 'normal', confidenceLevel: 90 }),
+			{ iterations: 500, random: new SeededRandom(41) }
+		);
+		expect(inherited.lower).toBe(explicit.lower);
+		expect(inherited.upper).toBe(explicit.upper);
+	});
+
 	test('returns an invalid result when more than half of samples are invalid', () => {
 		const result = calculateMonteCarlo(
 			parseUnsureExpression('1~2 / 0').tree,
