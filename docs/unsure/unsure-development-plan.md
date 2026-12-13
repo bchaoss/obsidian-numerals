@@ -18,14 +18,14 @@ Priorities are organized into three phases: P0 establishes the core functionalit
 
 - Reuse Numerals' existing code-block identifier and processing entry point. P0 uses Unsure inside the existing `math` code block.
 - When an expression contains Unsure-specific syntax, Unsure handles uncertain-number syntax and its parameter modifiers. Ordinary expressions continue to be processed by Numerals according to its existing rules.
-- `~` is the only Unsure-specific uncertainty syntax marker in P0. `@` is already part of Numerals' syntax and must not be used by itself to identify an Unsure expression.
+- `~` is the only Unsure-specific uncertainty syntax marker. `@` is already part of Numerals' syntax and must not be used by itself to identify an Unsure expression.
 - Reuse Numerals' existing code-block processing, editor refresh, inline rendering, and result-layout mechanisms. Ensure that all three layouts—Two panes, Answer to the right, and Answer below—continue to work. Do not add a separate panel.
 - Preserve support for multiple expressions in one code block. An invalid Unsure expression must not prevent other valid expressions in the same block from being processed.
 - Inline-math support is not required in P0; adapting inline expressions is deferred to P1.
 
 #### Uncertain-Number Syntax and Expressions
 
-- Support interval notation, such as `3~6`; `+-` is not part of Unsure syntax.
+- Support interval notation, such as `3~6`. The `+-` notation is not part of Unsure syntax.
 - Support the four basic arithmetic operators: `+`, `-`, `*`, and `/`, as well as parentheses.
 - Support nested function calls. A representative case is `sqrt(3~6)`.
 - Support negative intervals (e.g. `-3~-1`), decimal intervals (e.g. `0.5~1.25`), and degenerate intervals (e.g. `3~3`).
@@ -99,3 +99,7 @@ The complete test scope must also cover Uniform and Normal distributions, global
 Run Numerals' existing tests as regression tests. They must cover ordinary mathematical expressions, native Numerals `@` syntax, multiple expressions in code blocks, all three result layouts, and settings persistence. Final acceptance must include end-to-end testing in a real Obsidian Desktop environment; unit tests and simulated environments alone are insufficient.
 
 P0 is accepted when all representative core cases pass, every implemented P0 feature has corresponding tests, results match the original Unsure reference within the permitted Monte Carlo statistical error, no existing Numerals functionality regresses, and end-to-end acceptance in Obsidian Desktop is complete.
+
+## Development Change Log
+
+- Dropped `+-` as an Unsure uncertainty syntax in favor of `~` exclusively. The `+-` notation can conflict with existing mathematical syntax, as `-3+--1` may be interpreted as either an uncertainty expression or ordinary arithmetic equivalent to `-3 + (-1)`.
