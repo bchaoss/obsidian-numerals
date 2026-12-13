@@ -44,15 +44,21 @@ The actual evaluation of ordinary mathematical nodes reuses mathjs. AST traversa
 
 Ordinary calculations and uncertainty calculations are not split into two separate pipelines that require conversions between them. AST traversal and selective-evaluation logic are also not added to Numerals' existing Evaluator.
 
-### 2.4 Two-Stage Result Formatting
+### 2.4 Interval Formatting Through Numerals
 
-Result formatting is divided between Unsure and Numerals according to their respective responsibilities.
+Unsure owns the interval semantics and the interval boundary, while Numerals owns the formatting of each numeric endpoint and the final rendering.
 
-Unsure implements its own uncertainty-specific formatting, such as converting probability-interval results into the interval representation used by the original Unsure Formatter. It does not replace Numerals' general-purpose result formatting.
+The calculation result remains structured data containing the raw numeric `lower` and `upper` endpoints. It must not be converted into a display string inside the calculation pipeline. This preserves the numeric result for subsequent evaluation and prevents display precision from affecting computation.
 
-The formatted uncertainty result is then passed to Numerals' existing ResultFormatter, which handles general numerical formatting and TeX output using Numerals' existing formatting behavior, locale settings, and precision controls. The result is subsequently passed to Numerals' Renderer.
+The adapter passes each endpoint independently to Numerals' existing `ResultFormatter`, using the active Numerals formatting settings, locale, precision, and block-level overrides. It then joins the two already-formatted endpoints using the Unsure interval separator:
 
-This separation preserves Unsure-specific interval presentation while reusing Numerals' general formatting and rendering capabilities, avoiding unnecessary duplication.
+- `text`: lower text + `~` + upper text.
+- `canonical`: lower canonical value + `~` + upper canonical value, for result insertion.
+- `tex`: lower TeX + `\\sim` + upper TeX.
+
+The combined formatted result is passed to the existing Numerals Renderer. Unsure does not implement a parallel number formatter, duplicate Numerals formatting settings, or format a combined interval string as though it were a scalar.
+
+This boundary keeps responsibilities explicit: Unsure determines what the interval means and how its endpoints are joined; Numerals determines how each numeric endpoint is displayed. Formatting remains presentation-only and never changes the raw interval stored by evaluation.
 
 ## 3. Module Responsibilities and Data Boundaries
 
@@ -65,7 +71,7 @@ The Unsure core module is responsible for:
 - Monte Carlo sampling and calculations.
 - Probability distributions and sampling logic.
 - Statistical result calculations.
-- Uncertainty-specific formatting, such as probability-interval representation.
+- Returning interval results as structured raw numeric endpoints; endpoint number formatting is delegated to Numerals.
 - Identifying calculation errors and returning error information.
 - Random number generation and Seed management (internal parameters).
 
@@ -91,9 +97,9 @@ Unsure defines the calculation-options interface and receives the configuration 
 
 ### 3.4 Numerals Rendering
 
-Unsure returns calculation results after applying its uncertainty-specific formatting. Numerals then passes the result through its existing ResultFormatter and Renderer.
+Unsure returns structured interval results with raw numeric endpoints. The integration layer formats the lower and upper endpoints independently through Numerals' existing ResultFormatter, joins the formatted parts using `~` for text and canonical output or `\\sim` for TeX, and passes the combined result to Numerals' Renderer.
 
-Both code-block and inline calculations continue to use Numerals' rendering system. Unsure does not implement Obsidian presentation logic.
+Both code-block and inline calculations continue to use Numerals' rendering system. Unsure does not implement general number formatting or Obsidian presentation logic.
 
 ### 3.5 Error Handling
 
@@ -139,13 +145,15 @@ Unsure Core
       |
       +---- Statistics
       |
-      +---- Unsure Formatter: Uncertainty-Specific Formatting
       |
       v
-Formatted Calculation Result
+Structured Interval Result (raw lower, upper)
       |
       v
-Numerals ResultFormatter
+Numerals ResultFormatter (format lower and upper independently)
+      |
+      v
+Unsure Adapter (join formatted endpoints with ~ / \\sim)
       |
       v
 Numerals Renderer
