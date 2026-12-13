@@ -88,7 +88,7 @@ export function evaluateMathFromSourceStrings(
 				scope.set("__total", undefined);
 			}
 
-			const result = evaluateExpression(row, scope) as unknown;
+			const result = evaluateExpression(row, scope);
 			results.push(result);
 			inputs.push(row); // Only pushes if evaluate is successful
 			hasPreviousEvaluation = true;
