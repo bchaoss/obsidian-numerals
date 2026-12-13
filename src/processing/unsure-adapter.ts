@@ -56,6 +56,9 @@ export function evaluateNumeralsExpression(
 	scope: NumeralsScope,
 	settings: NumeralsSettings
 ): unknown {
+	if (!source.includes('~')) {
+		return math.evaluate(source, scope);
+	}
 	const parsed = parseNumeralsExpression(source);
 	if (parsed.extensionId !== 'unsure') {
 		return math.evaluate(source, scope);
