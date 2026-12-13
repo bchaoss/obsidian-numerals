@@ -6,3 +6,5 @@ export type { ProbabilityDistribution } from './types';
 export { calculateMonteCarlo } from './calculation/monteCarlo';
 export type { CalculationResult } from './calculation/monteCarlo';
 export type { CalculationContext, MonteCarloOptions } from './types';
+export { parseUnsureExpression } from './parser';
+export type { ParsedUnsureExpression, UnsureExpressionNode } from './parser';
