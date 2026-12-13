@@ -1,5 +1,6 @@
 import * as math from 'mathjs';
-import type { NumeralsScope } from '../numerals.types';
+import type { NumeralsScope, NumeralsSettings } from '../numerals.types';
+import { parseNumeralsExpression } from './parserExtensions';
 import {
 	calculateMonteCarlo,
 	CalculationOptions,
@@ -7,6 +8,14 @@ import {
 	type CalculationContext,
 	type UnsureExpressionNode,
 } from '../unsure';
+
+export class UnsureCalculationError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'UnsureCalculationError';
+		Object.setPrototypeOf(this, UnsureCalculationError.prototype);
+	}
+}
 
 function evaluateNumber(value: unknown): number {
 	if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -40,4 +49,30 @@ export function formatUnsureCalculationResult(result: CalculationResult): string
 		throw new RangeError('The Unsure expression produced too many invalid samples.');
 	}
 	return `${result.lower}~${result.upper}`;
+}
+
+export function evaluateNumeralsExpression(
+	source: string,
+	scope: NumeralsScope,
+	settings: NumeralsSettings
+): unknown {
+	const parsed = parseNumeralsExpression(source);
+	if (parsed.extensionId !== 'unsure') {
+		return math.evaluate(source, scope);
+	}
+
+	try {
+		const options = new CalculationOptions({
+			distribution: settings.unsureDefaultDistribution,
+			confidenceLevel: settings.unsureConfidenceLevel,
+		});
+		const result = calculateUnsureExpression(
+			parsed.metadata as UnsureExpressionNode,
+			scope,
+			options
+		);
+		return formatUnsureCalculationResult(result);
+	} catch (error) {
+		throw new UnsureCalculationError(error instanceof Error ? error.message : String(error));
+	}
 }
