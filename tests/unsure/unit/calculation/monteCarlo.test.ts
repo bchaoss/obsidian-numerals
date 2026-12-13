@@ -87,8 +87,8 @@ describe('Unsure Monte Carlo calculation', () => {
 		);
 
 		expect(result.isInvalid).toBe(false);
-		expect(result.lower).toBeLessThan(3);
-		expect(result.upper).toBeGreaterThan(6);
+		expect(result.lower).toBeCloseTo(2.676, 1);
+		expect(result.upper).toBeCloseTo(6.324, 1);
 		expect(result.confidenceLevel).toBe(95.45);
 	});
 
