@@ -112,4 +112,4 @@ Formatting tests must verify that raw numeric interval endpoints are independent
 ## Development Change Log
 
 - Dropped `+-` as an Unsure uncertainty syntax in favor of `~` exclusively. The `+-` notation can conflict with existing mathematical syntax, as `-3+--1` may be interpreted as either an uncertainty expression or ordinary arithmetic equivalent to `-3 + (-1)`.
-- Added the two-stage result-formatting flow: Unsure applies uncertainty-specific formatting before Numerals' ResultFormatter and Renderer handle general formatting and output.
+- Defined the interval formatting flow: Unsure returns raw numeric lower/upper endpoints; the adapter formats each endpoint independently through Numerals' ResultFormatter, joins the formatted parts with `~` for text/canonical output or `\\sim` for TeX, and passes the combined result to Numerals' Renderer.
