@@ -104,6 +104,7 @@ P0 is accepted when all representative core cases pass, every implemented P0 fea
 
 - **Behavioral Reference:** Use the [Unsure Calculator fork](https://github.com/bchaoss/unsure-calculator) as the source of truth for existing Unsure behavior and semantics. Do not introduce deviations unless explicitly agreed upon.
 - **Architectural Guidance:** Follow the principles and responsibilities defined in the [Unsure Architecture Design](./unsure-architecture-design.md). Any necessary architectural changes must be discussed and agreed upon before implementation.
+- **Commit Messages:** Commit messages must follow the repository's conventions. Since this work is on the `feat/unsure-gpt` branch, the `(unsure)` scope may be omitted.
 - **No Code Comments:** Do not add comments to the source code. Keep the implementation self-explanatory through clear naming and code structure.
 
 ## Development Change Log
