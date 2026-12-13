@@ -115,7 +115,7 @@ function compileNode(
 			}
 		}
 		case 'function': {
-			const args = node.args.map(arg => compileNode(arg, context, options, random));
+			const args = node.args.map(arg => compileNode(arg, context, options, random, inherited));
 			return () => context.evaluateFunction(node.name, args.map(argument => argument()));
 		}
 		case 'parenthesis':
