@@ -1,0 +1,174 @@
+import * as math from 'mathjs';
+import {
+	ParserExtensionResult,
+	registerParserExtension,
+} from '../processing/parserExtensions';
+
+const NUMBER = String.raw`(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?`;
+const RANGE_PATTERN = new RegExp(
+	String.raw`(?<![\\w.])([+-]?${NUMBER})\\s*(~|\\+-)\\s*([+-]?${NUMBER})(?![\\w.])`,
+	'g'
+);
+
+export interface UnsureRangeNode {
+	kind: 'range';
+	operator: '~' | '+-';
+	lower: number;
+	upper: number;
+	raw: string;
+}
+
+export interface UnsureConstantNode {
+	kind: 'constant';
+	value: math.MathNode;
+}
+
+export interface UnsureOperatorNode {
+	kind: 'operator';
+	operator: string;
+	args: UnsureExpressionNode[];
+}
+
+export interface UnsureFunctionNode {
+	kind: 'function';
+	name: string;
+	args: UnsureExpressionNode[];
+}
+
+export interface UnsureParenthesisNode {
+	kind: 'parenthesis';
+	expression: UnsureExpressionNode;
+}
+
+export interface UnsureAccessorNode {
+	kind: 'accessor';
+	object: UnsureExpressionNode;
+	index: UnsureExpressionNode;
+}
+
+export interface UnsureAssignmentNode {
+	kind: 'assignment';
+	name: string;
+	expression: UnsureExpressionNode;
+}
+
+export interface UnsureSymbolNode {
+	kind: 'symbol';
+	name: string;
+}
+
+export type UnsureExpressionNode =
+	| UnsureRangeNode
+	| UnsureConstantNode
+	| UnsureOperatorNode
+	| UnsureFunctionNode
+	| UnsureParenthesisNode
+	| UnsureAccessorNode
+	| UnsureAssignmentNode
+	| UnsureSymbolNode;
+
+export interface ParsedUnsureExpression {
+	source: string;
+	tree: UnsureExpressionNode;
+}
+
+interface RangeReplacement {
+	placeholder: string;
+	node: UnsureRangeNode;
+}
+
+function extractRanges(source: string): {
+	source: string;
+	ranges: Map<string, UnsureRangeNode>;
+} {
+	const ranges = new Map<string, UnsureRangeNode>();
+	let index = 0;
+	const transformed = source.replace(RANGE_PATTERN, (raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
+		const placeholder = `__unsure_range_${index++}__`;
+		const lower = Number(lowerText);
+		const upper = Number(upperText);
+		if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
+			throw new SyntaxError(`Invalid unsure range: ${raw}`);
+		}
+		ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
+		return placeholder;
+	});
+	return { source: transformed, ranges };
+}
+
+function toUnsureTree(
+	node: math.MathNode,
+	ranges: Map<string, UnsureRangeNode>
+): UnsureExpressionNode {
+	if (node.isSymbolNode) {
+		const range = ranges.get(node.name);
+		return range ?? { kind: 'symbol', name: node.name };
+	}
+
+	if (node.isOperatorNode) {
+		return {
+			kind: 'operator',
+			operator: node.op,
+			args: node.args.map(arg => toUnsureTree(arg, ranges)),
+		};
+	}
+
+	if (node.isFunctionNode) {
+		return {
+			kind: 'function',
+			name: node.name,
+			args: node.args.map(arg => toUnsureTree(arg, ranges)),
+		};
+	}
+
+	if (node.isParenthesisNode) {
+		return {
+			kind: 'parenthesis',
+			expression: toUnsureTree(node.content, ranges),
+		};
+	}
+
+	if (node.isAccessorNode) {
+		return {
+			kind: 'accessor',
+			object: toUnsureTree(node.object, ranges),
+			index: toUnsureTree(node.index, ranges),
+		};
+	}
+
+	if (node.isAssignmentNode) {
+		return {
+			kind: 'assignment',
+			name: node.object.toString(),
+			expression: toUnsureTree(node.value, ranges),
+		};
+	}
+
+	return { kind: 'constant', value: node };
+}
+
+/** Parse Unsure range syntax and retain the surrounding mathjs expression structure. */
+export function parseUnsureExpression(source: string): ParsedUnsureExpression {
+	const extracted = extractRanges(source);
+	const mathNode = math.parse(extracted.source);
+	return {
+		source,
+		tree: toUnsureTree(mathNode, extracted.ranges),
+	};
+}
+
+/** Register the Unsure syntax parser with Numerals. */
+export function registerUnsureParser(): () => void {
+	return registerParserExtension({
+		id: 'unsure',
+		parse(source): ParserExtensionResult | null {
+			if (!RANGE_PATTERN.test(source)) {
+				RANGE_PATTERN.lastIndex = 0;
+				return null;
+			}
+			RANGE_PATTERN.lastIndex = 0;
+			const parsed = parseUnsureExpression(source);
+			return { node: math.parse('0'), metadata: parsed.tree };
+		},
+	});
+}
