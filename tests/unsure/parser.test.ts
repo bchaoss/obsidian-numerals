@@ -25,15 +25,12 @@ describe('Unsure expression parser', () => {
 			kind: 'function',
 			name: 'sqrt',
 			args: [{
-				kind: 'parenthesis',
-				expression: {
-					kind: 'operator',
-					operator: '*',
-					args: [
-						{ kind: 'parenthesis', expression: { kind: 'operator', operator: '+', args: [{ kind: 'range' }, { kind: 'range' }] } },
-						{ kind: 'parenthesis', expression: { kind: 'operator', operator: '-', args: [{ kind: 'range' }, { kind: 'range' }] } },
-					],
-				},
+				kind: 'operator',
+				operator: '*',
+				args: [
+					{ kind: 'parenthesis', expression: { kind: 'operator', operator: '+', args: [{ kind: 'range' }, { kind: 'range' }] } },
+					{ kind: 'parenthesis', expression: { kind: 'operator', operator: '-', args: [{ kind: 'range' }, { kind: 'range' }] } },
+				],
 			}],
 		});
 	});
