@@ -26,10 +26,11 @@ export class NormalDistribution implements DistributionSampler {
 		if (!Number.isFinite(distance)) {
 			throw new RangeError('The interval width must be finite.');
 		}
+		const tailProbability = (1 - confidenceLevel / 100) / 2;
 		const standardDeviation = confidenceLevel === 95
 			? distance / 4
-			: distance / (2 * inverseNormalCdf((1 + confidenceLevel / 100) / 2));
-		if (!Number.isFinite(standardDeviation) || standardDeviation <= 0) {
+			: distance / (2 * -inverseNormalCdf(tailProbability));
+		if (!Number.isFinite(standardDeviation) || standardDeviation <= 0 || !Number.isFinite(standardDeviation * standardDeviation)) {
 			throw new RangeError('The interval and confidence level must produce a finite positive standard deviation.');
 		}
 		this.minimum = minimum;
