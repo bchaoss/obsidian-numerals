@@ -54,7 +54,7 @@ Priorities are organized into three phases: P0 establishes the core functionalit
 - The initial Monte Carlo sample count is tentatively set to one tenth of the original default. Reassess it after measuring performance and stability.
 - Production runs use random sampling. Tests must support a fixed random seed or an injectable random-number generator to make results reproducible.
 - For identical inputs and parameters, results should be consistent with the original Unsure within the statistical error introduced by Monte Carlo sampling.
-- By default, display only the final probability interval. Result formatting and numeric precision must follow the original Unsure Formatter.
+- By default, display only the final probability interval. Unsure-specific interval formatting and numeric precision must follow the original Unsure Formatter; the resulting value is then passed to Numerals' existing ResultFormatter for general numerical formatting and TeX output, before being rendered by Numerals' Renderer.
 - Expressions of normal size should not noticeably block the Obsidian editor.
 - Reuse Numerals' existing error-display mechanism. Invalid Unsure syntax should produce an error at the corresponding expression.
 
@@ -99,6 +99,8 @@ The complete test scope must also cover Uniform and Normal distributions, global
 Run Numerals' existing tests as regression tests. They must cover ordinary mathematical expressions, native Numerals `@` syntax, multiple expressions in code blocks, all three result layouts, and settings persistence. Final acceptance must include end-to-end testing in a real Obsidian Desktop environment; unit tests and simulated environments alone are insufficient.
 
 P0 is accepted when all representative core cases pass, every implemented P0 feature has corresponding tests, results match the original Unsure reference within the permitted Monte Carlo statistical error, no existing Numerals functionality regresses, and end-to-end acceptance in Obsidian Desktop is complete.
+
+Formatting tests must verify Unsure-specific probability-interval formatting and the subsequent handoff to Numerals' ResultFormatter, including the final output produced through Numerals' Renderer.
 
 ## 4. Development Rules
 

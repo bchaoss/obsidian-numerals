@@ -44,11 +44,15 @@ The actual evaluation of ordinary mathematical nodes reuses mathjs. AST traversa
 
 Ordinary calculations and uncertainty calculations are not split into two separate pipelines that require conversions between them. AST traversal and selective-evaluation logic are also not added to Numerals' existing Evaluator.
 
-### 2.4 **Reusing Numerals' Result Formatting Capabilities**
+### 2.4 Two-Stage Result Formatting
 
-Unsure does not implement its own Formatter. After calculation, it returns a structured result, which is passed to Numerals' existing ResultFormatter for numerical formatting and TeX output.
+Result formatting is divided between Unsure and Numerals according to their respective responsibilities.
 
-This consistently reuses Numerals' number formatting, locale settings, and precision controls, avoiding duplicate formatting logic.
+Unsure implements its own uncertainty-specific formatting, such as converting probability-interval results into the interval representation used by the original Unsure Formatter. It does not replace Numerals' general-purpose result formatting.
+
+The formatted uncertainty result is then passed to Numerals' existing ResultFormatter, which handles general numerical formatting and TeX output using Numerals' existing formatting behavior, locale settings, and precision controls. The result is subsequently passed to Numerals' Renderer.
+
+This separation preserves Unsure-specific interval presentation while reusing Numerals' general formatting and rendering capabilities, avoiding unnecessary duplication.
 
 ## 3. Module Responsibilities and Data Boundaries
 
@@ -61,7 +65,7 @@ The Unsure core module is responsible for:
 - Monte Carlo sampling and calculations.
 - Probability distributions and sampling logic.
 - Statistical result calculations.
-- Formatting of uncertainty results.
+- Uncertainty-specific formatting, such as probability-interval representation.
 - Identifying calculation errors and returning error information.
 - Random number generation and Seed management (internal parameters).
 
@@ -87,7 +91,7 @@ Unsure defines the calculation-options interface and receives the configuration 
 
 ### 3.4 Numerals Rendering
 
-Unsure returns calculation results, and Numerals passes them to its existing Renderer.
+Unsure returns calculation results after applying its uncertainty-specific formatting. Numerals then passes the result through its existing ResultFormatter and Renderer.
 
 Both code-block and inline calculations continue to use Numerals' rendering system. Unsure does not implement Obsidian presentation logic.
 
@@ -99,9 +103,9 @@ Numerals converts these errors into messages or rendered output consistent with 
 
 ## 4. Testing Architecture
 
-The Unsure core module has independent unit tests in `tests/unsure/unit/` to verify its calculation logic without depending on the Obsidian environment. Tests cover core functionality such as parsing, sampling, distributions, and statistics.
+The Unsure core module has independent unit tests in `tests/unsure/unit/` to verify its calculation logic without depending on the Obsidian environment. Tests cover core functionality such as parsing, sampling, distributions, statistics, and uncertainty-specific formatting.
 
-Numerals integration tests are located in `tests/unsure/integration/`. They verify the integration between Numerals and Unsure, including the connection between basic expression parsing and special syntax, context and variable passing, calculation-option passing, result return, and final rendering.
+Numerals integration tests are located in `tests/unsure/integration/`. They verify the integration between Numerals and Unsure, including the connection between basic expression parsing and special syntax, context and variable passing, calculation-option passing, result return, the two-stage formatting flow, and final rendering.
 
 ## 5. Overall Data Flow
 
@@ -135,8 +139,10 @@ Unsure Core
       |
       +---- Statistics
       |
+      +---- Unsure Formatter: Uncertainty-Specific Formatting
+      |
       v
-Calculation Result
+Formatted Calculation Result
       |
       v
 Numerals ResultFormatter
@@ -159,6 +165,7 @@ obsidian-numerals/
 │   │   ├── calculation/                # Monte Carlo calculations
 │   │   ├── distribution/               # Probability distributions and sampling
 │   │   ├── statistics/                 # Statistical result calculations
+│   │   ├── formatting/                 # Uncertainty-specific result formatting
 │   │   ├── types.ts                    # Core types and interfaces
 │   │   └── index.ts                    # Public interface
 │   │
@@ -182,7 +189,8 @@ obsidian-numerals/
 │       │   ├── parser/
 │       │   ├── calculation/
 │       │   ├── distribution/
-│       │   └── statistics/
+│       │   ├── statistics/
+│       │   ├── formatting/
 │       └── integration/                # Numerals–Unsure integration tests
 │
 ├── docs/
