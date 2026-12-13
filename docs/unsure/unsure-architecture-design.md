@@ -201,3 +201,7 @@ obsidian-numerals/
 ```
 
 `existing` indicates an existing Numerals module that will be retained, while `new` indicates a module planned for addition. The exact directory and file breakdown can be adjusted during implementation as needed. Where a single file is sufficient, a directory can be omitted.
+
+## Architecture Change Log
+
+- Added the two-stage result-formatting flow: Unsure applies uncertainty-specific formatting before Numerals' ResultFormatter and Renderer handle general formatting and output.

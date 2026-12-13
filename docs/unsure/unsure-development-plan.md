@@ -112,3 +112,4 @@ Formatting tests must verify Unsure-specific probability-interval formatting and
 ## Development Change Log
 
 - Dropped `+-` as an Unsure uncertainty syntax in favor of `~` exclusively. The `+-` notation can conflict with existing mathematical syntax, as `-3+--1` may be interpreted as either an uncertainty expression or ordinary arithmetic equivalent to `-3 + (-1)`.
+- Added the two-stage result-formatting flow: Unsure applies uncertainty-specific formatting before Numerals' ResultFormatter and Renderer handle general formatting and output.
