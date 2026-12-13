@@ -14,10 +14,16 @@ import {
 } from '../processing/parserExtensions';
 
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
+const MODIFIER_PATTERN = /@(?:n(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)n|u)/i;
 const RANGE_PATTERN = new RegExp(
-	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
-	'g'
+	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u)))?',
+	'gi'
 );
+
+export interface UnsureParameters {
+	distribution?: 'normal' | 'uniform';
+	confidenceLevel?: number;
+}
 
 export interface UnsureRangeNode {
 	kind: 'range';
@@ -25,6 +31,13 @@ export interface UnsureRangeNode {
 	lower: number;
 	upper: number;
 	raw: string;
+	parameters?: UnsureParameters;
+}
+
+export interface UnsureParameterNode {
+	kind: 'parameterized';
+	parameters: UnsureParameters;
+	expression: UnsureExpressionNode;
 }
 
 export interface UnsureConstantNode {
@@ -74,6 +87,7 @@ export interface UnsureSymbolNode {
 
 export type UnsureExpressionNode =
 	| UnsureRangeNode
+	| UnsureParameterNode
 	| UnsureConstantNode
 	| UnsureOperatorNode
 	| UnsureFunctionNode
@@ -88,6 +102,14 @@ export interface ParsedUnsureExpression {
 	mathNode: MathNode;
 }
 
+function parseModifier(modifier: string): UnsureParameters {
+	const match = MODIFIER_PATTERN.exec(modifier);
+	if (!match) throw new SyntaxError('Invalid unsure parameter modifier: ' + modifier);
+	if (modifier.toLowerCase() === '@u') return { distribution: 'uniform' };
+	const confidenceLevel = Number(match[1] ?? match[2]);
+	return { distribution: 'normal', confidenceLevel };
+}
+
 function extractRanges(source: string): {
 	source: string;
 	ranges: Map<string, UnsureRangeNode>;
@@ -96,14 +118,17 @@ function extractRanges(source: string): {
 	let index = 0;
 	const transformed = source.replace(
 		RANGE_PATTERN,
-		(raw, prefix: string, lowerText: string, operator: '~', upperText: string) => {
+		(raw, prefix: string, lowerText: string, operator: '~', upperText: string, modifier?: string) => {
 			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
 				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
-			ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
+			ranges.set(placeholder, {
+				kind: 'range', operator, lower, upper, raw,
+				parameters: modifier ? parseModifier(modifier) : undefined,
+			});
 			return prefix + placeholder;
 		}
 	);
@@ -168,9 +193,23 @@ function toUnsureTree(
 
 /** Parse Unsure range syntax while preserving the surrounding mathjs AST. */
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
-	const extracted = extractRanges(source);
+	const trimmed = source.trimEnd();
+	const outerModifier = trimmed.endsWith(')')
+		? trimmed.match(/\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u))$/i)
+		: null;
+	const expressionSource = outerModifier
+		? trimmed.slice(0, outerModifier.index).trimEnd()
+		: source;
+	const extracted = extractRanges(expressionSource);
 	const mathNode = mathParse(extracted.source);
-	return { source, tree: toUnsureTree(mathNode, extracted.ranges), mathNode };
+	const tree = toUnsureTree(mathNode, extracted.ranges);
+	return {
+		source,
+		tree: outerModifier
+			? { kind: 'parameterized', parameters: parseModifier(outerModifier[1]), expression: tree }
+			: tree,
+		mathNode,
+	};
 }
 
 /** Register the Unsure syntax parser with Numerals. */
