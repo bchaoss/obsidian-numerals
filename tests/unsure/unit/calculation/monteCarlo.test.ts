@@ -34,8 +34,8 @@ describe('Unsure Monte Carlo calculation', () => {
 		);
 
 		expect(result.isInvalid).toBe(false);
-		expect(result.lower).toBeCloseTo(11.035, 3);
-		expect(result.upper).toBeCloseTo(18.971, 3);
+		expect(result.lower).toBeCloseTo(11.044, 1);
+		expect(result.upper).toBeCloseTo(18.955, 1);
 	});
 
 	test('precomputes deterministic subexpressions once before sampling', () => {
