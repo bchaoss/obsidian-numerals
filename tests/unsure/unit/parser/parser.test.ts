@@ -102,6 +102,13 @@ describe('Unsure expression parser', () => {
 			const extended = parseNumeralsExpression('3~6');
 			expect(extended.extensionId).toBe('test-unsure');
 			expect(extended.metadata).toEqual({ source: '3~6' });
+			const parameterized = parseNumeralsExpression('(3~6 + 2~4) @N95');
+			expect(parameterized.extensionId).toBe('unsure');
+			expect(parameterized.metadata).toMatchObject({
+				kind: 'parameterized',
+				parameters: { distribution: 'normal', confidenceLevel: 95 },
+			});
+
 			const standard = parseNumeralsExpression('3 + 6');
 			expect(standard.extensionId).toBeUndefined();
 			expect(standard.node).toBeInstanceOf(math.OperatorNode);
