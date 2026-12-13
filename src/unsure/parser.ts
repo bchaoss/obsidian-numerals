@@ -15,13 +15,13 @@ import {
 
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 const RANGE_PATTERN = new RegExp(
-	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~|\\+-)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
+	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
 	'g'
 );
 
 export interface UnsureRangeNode {
 	kind: 'range';
-	operator: '~' | '+-';
+	operator: '~';
 	lower: number;
 	upper: number;
 	raw: string;
@@ -90,7 +90,7 @@ function extractRanges(source: string): {
 	let index = 0;
 	const transformed = source.replace(
 		RANGE_PATTERN,
-		(raw, prefix: string, lowerText: string, operator: '~' | '+-', upperText: string) => {
+		(raw, prefix: string, lowerText: string, operator: '~', upperText: string) => {
 			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
