@@ -4,9 +4,9 @@ import {
 	registerParserExtension,
 } from '../processing/parserExtensions';
 
-const NUMBER = String.raw\`(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\`;
+const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 const RANGE_PATTERN = new RegExp(
-	String.raw\`(?<![\w.])([+-]?\${NUMBER})\s*(~|\+-)\s*([+-]?\${NUMBER})(?![\w.])\`,
+	'(?<![\\w.])([+-]?' + NUMBER + ')\\s*(~|\\+-)\\s*([+-]?' + NUMBER + ')(?![\\w.])',
 	'g'
 );
 
@@ -82,11 +82,11 @@ function extractRanges(source: string): {
 	const transformed = source.replace(
 		RANGE_PATTERN,
 		(raw, lowerText: string, operator: '~' | '+-', upperText: string) => {
-			const placeholder = \`__unsure_range_\${index++}__\`;
+			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
-				throw new SyntaxError(\`Invalid unsure range: \${raw}\`);
+				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
 			ranges.set(placeholder, { kind: 'range', operator, lower, upper, raw });
 			return placeholder;
@@ -121,10 +121,7 @@ function toUnsureTree(
 	}
 
 	if (node.isParenthesisNode) {
-		return {
-			kind: 'parenthesis',
-			expression: toUnsureTree(node.content, ranges),
-		};
+		return { kind: 'parenthesis', expression: toUnsureTree(node.content, ranges) };
 	}
 
 	if (node.isAccessorNode) {
@@ -150,11 +147,7 @@ function toUnsureTree(
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const extracted = extractRanges(source);
 	const mathNode = math.parse(extracted.source);
-	return {
-		source,
-		tree: toUnsureTree(mathNode, extracted.ranges),
-		mathNode,
-	};
+	return { source, tree: toUnsureTree(mathNode, extracted.ranges), mathNode };
 }
 
 /** Register the Unsure syntax parser with Numerals. */
@@ -165,9 +158,7 @@ export function registerUnsureParser(): () => void {
 			RANGE_PATTERN.lastIndex = 0;
 			const hasRange = RANGE_PATTERN.test(source);
 			RANGE_PATTERN.lastIndex = 0;
-			if (!hasRange) {
-				return null;
-			}
+			if (!hasRange) return null;
 			const parsed = parseUnsureExpression(source);
 			return { node: parsed.mathNode, metadata: parsed.tree };
 		},
