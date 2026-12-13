@@ -100,6 +100,12 @@ Run Numerals' existing tests as regression tests. They must cover ordinary mathe
 
 P0 is accepted when all representative core cases pass, every implemented P0 feature has corresponding tests, results match the original Unsure reference within the permitted Monte Carlo statistical error, no existing Numerals functionality regresses, and end-to-end acceptance in Obsidian Desktop is complete.
 
+## 4. Development Rules
+
+- **Behavioral Reference:** Use the [Unsure Calculator fork](https://github.com/bchaoss/unsure-calculator) as the source of truth for existing Unsure behavior and semantics. Do not introduce deviations unless explicitly agreed upon.
+- **Architectural Guidance:** Follow the principles and responsibilities defined in the [Unsure Architecture Design](./unsure-architecture-design.md). Any necessary architectural changes must be discussed and agreed upon before implementation.
+- **No Code Comments:** Do not add comments to the source code. Keep the implementation self-explanatory through clear naming and code structure.
+
 ## Development Change Log
 
 - Dropped `+-` as an Unsure uncertainty syntax in favor of `~` exclusively. The `+-` notation can conflict with existing mathematical syntax, as `-3+--1` may be interpreted as either an uncertainty expression or ordinary arithmetic equivalent to `-3 + (-1)`.
