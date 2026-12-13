@@ -8,15 +8,36 @@ import * as math from 'mathjs';
 
 describe('Unsure expression parser', () => {
 	test.each([
-		['3~6', 3, 6, '~'],
-		['-3~-1', -3, -1, '~'],
-		['0.25~1.75', 0.25, 1.75, '~'],
-		['1.2e-3~4.5E+2', 0.0012, 450, '~'],
-		['3+-6', 3, 6, '+-'],
-		['-3+-1', -3, 1, '+-'],
-	] as const)('parses range %s', (source, lower, upper, operator) => {
+		['3~6', 3, 6],
+		['-3~-1', -3, -1],
+		['0.25~1.75', 0.25, 1.75],
+		['1.2e-3~4.5E+2', 0.0012, 450],
+	] as const)('parses range %s', (source, lower, upper) => {
 		const result = parseUnsureExpression(source);
-		expect(result.tree).toMatchObject({ kind: 'range', lower, upper, operator });
+		expect(result.tree).toMatchObject({ kind: 'range', lower, upper, operator: '~' });
+	});
+
+	test.each([
+		['+', '3~6 + 2~4'],
+		['-', '3~6 - 2~4'],
+		['*', '3~6 * 2~4'],
+		['/', '3~6 / 2~4'],
+	] as const)('parses the %s arithmetic operator between ranges', (operator, source) => {
+		const result = parseUnsureExpression(source);
+		expect(result.tree).toMatchObject({
+			kind: 'operator',
+			operator,
+			args: [{ kind: 'range' }, { kind: 'range' }],
+		});
+	});
+
+	test('does not interpret +- as Unsure range syntax', () => {
+		const result = parseUnsureExpression('3+-6');
+		expect(result.tree).toMatchObject({
+			kind: 'operator',
+			operator: '+',
+			args: [{ kind: 'constant' }, { kind: 'operator', operator: '-' }],
+		});
 	});
 
 	test('preserves parentheses, arithmetic operators, and nested function calls', () => {
