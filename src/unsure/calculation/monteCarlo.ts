@@ -111,9 +111,8 @@ function compileNode(
 		case 'accessor':
 		case 'assignment':
 			throw new SyntaxError('Uncertain values in accessors and assignments are not supported.');
-		case 'constant':
-		case 'symbol':
-			return () => context.evaluate(getMathNode(node));
+		default:
+			throw new Error('Unexpected node in Monte Carlo compilation.');
 	}
 }
 
