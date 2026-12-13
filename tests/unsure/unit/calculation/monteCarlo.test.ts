@@ -87,8 +87,9 @@ describe('Unsure Monte Carlo calculation', () => {
 		);
 
 		expect(result.isInvalid).toBe(false);
-		expect(result.lower).toBeGreaterThan(3);
-		expect(result.upper).toBeLessThan(6);
+		expect(result.lower).toBeLessThan(3);
+		expect(result.upper).toBeGreaterThan(6);
+		expect(result.confidenceLevel).toBe(95.45);
 	});
 
 	test('returns an invalid result when more than half of samples are invalid', () => {
