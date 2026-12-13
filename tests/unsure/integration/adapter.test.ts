@@ -38,13 +38,10 @@ describe('Unsure integration adapter', () => {
 		expect(result).toEqual(expect.stringMatching(/^-?\d+(?:\.\d+)?~-?\d+(?:\.\d+)?$/));
 	});
 
-	test('does not route expressions based only on an at modifier', () => {
+	test('does not treat an at modifier as an Unsure syntax marker', () => {
 		const scope = new NumeralsScope();
-		const result = evaluateNumeralsExpression('2 + 3', scope, {
-			...DEFAULT_SETTINGS,
-			unsureDefaultDistribution: 'uniform',
-		});
-		expect(result).toBe(5);
+		expect(() => evaluateNumeralsExpression('2 @N95', scope, DEFAULT_SETTINGS))
+			.toThrow(SyntaxError);
 	});
 
 	test('continues evaluating later lines after an invalid Unsure expression', () => {
