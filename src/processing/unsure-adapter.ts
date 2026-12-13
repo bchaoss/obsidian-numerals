@@ -1,4 +1,5 @@
 import * as math from 'mathjs';
+import type { ResultFormatOverrides, ResultFormatter, FormattedResult } from '../formatting';
 import type { NumeralsScope, NumeralsSettings } from '../numerals.types';
 import { parseNumeralsExpression } from './parserExtensions';
 import {
@@ -15,6 +16,40 @@ export class UnsureCalculationError extends Error {
 		this.name = 'UnsureCalculationError';
 		Object.setPrototypeOf(this, UnsureCalculationError.prototype);
 	}
+}
+
+export interface UnsureIntervalResult {
+	readonly kind: 'unsure-interval';
+	readonly lower: number;
+	readonly upper: number;
+}
+
+function isUnsureIntervalResult(value: unknown): value is UnsureIntervalResult {
+	if (typeof value !== 'object' || value === null) {
+		return false;
+	}
+	const candidate = value as Partial<UnsureIntervalResult>;
+	return candidate.kind === 'unsure-interval' &&
+		typeof candidate.lower === 'number' &&
+		typeof candidate.upper === 'number';
+}
+
+export function formatNumeralsResult(
+	value: unknown,
+	formatter: ResultFormatter,
+	overrides?: ResultFormatOverrides
+): FormattedResult {
+	if (!isUnsureIntervalResult(value)) {
+		return formatter.format(value, overrides);
+	}
+
+	const lower = formatter.format(value.lower, overrides);
+	const upper = formatter.format(value.upper, overrides);
+	return {
+		text: `${lower.text}~${upper.text}`,
+		tex: `${lower.tex} \\sim ${upper.tex}`,
+		canonical: `${lower.canonical}~${upper.canonical}`,
+	};
 }
 
 function evaluateNumber(value: unknown): number {
@@ -49,11 +84,15 @@ export function calculateUnsureExpression(
 	return calculateMonteCarlo(tree, createUnsureCalculationContext(scope), options);
 }
 
-export function formatUnsureCalculationResult(result: CalculationResult): string {
+export function formatUnsureCalculationResult(result: CalculationResult): UnsureIntervalResult {
 	if (result.isInvalid || result.lower === null || result.upper === null) {
 		throw new RangeError('The Unsure expression produced too many invalid samples.');
 	}
-	return `${result.lower}~${result.upper}`;
+	return {
+		kind: 'unsure-interval',
+		lower: result.lower,
+		upper: result.upper,
+	};
 }
 
 export function evaluateNumeralsExpression(
