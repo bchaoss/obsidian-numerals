@@ -34,3 +34,13 @@ export interface RandomSource {
 export interface DistributionSampler {
 	sample(): number;
 }
+
+export interface CalculationContext {
+	evaluate(node: import('mathjs').MathNode): number;
+	evaluateFunction(name: string, args: number[]): number;
+}
+
+export interface MonteCarloOptions {
+	iterations?: number;
+	random?: RandomSource;
+}
