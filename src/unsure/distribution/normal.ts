@@ -22,13 +22,21 @@ export class NormalDistribution implements DistributionSampler {
 		if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 100) {
 			throw new RangeError('Confidence level must be greater than 0 and less than 100.');
 		}
+		const distance = maximum - minimum;
+		if (!Number.isFinite(distance)) {
+			throw new RangeError('The interval width must be finite.');
+		}
+		const standardDeviation = confidenceLevel === 95
+			? distance / 4
+			: distance / (2 * inverseNormalCdf((1 + confidenceLevel / 100) / 2));
+		if (!Number.isFinite(standardDeviation) || standardDeviation <= 0) {
+			throw new RangeError('The interval and confidence level must produce a finite positive standard deviation.');
+		}
 		this.minimum = minimum;
 		this.maximum = maximum;
-		this.mean = minimum + (maximum - minimum) / 2;
-		this.standardDeviation = confidenceLevel === 95
-			? (maximum - minimum) / 4
-			: (maximum - minimum) / (2 * inverseNormalCdf((1 + confidenceLevel / 100) / 2));
-		this.variance = this.standardDeviation * this.standardDeviation;
+		this.mean = minimum + distance / 2;
+		this.standardDeviation = standardDeviation;
+		this.variance = standardDeviation * standardDeviation;
 		this.random = random;
 	}
 
