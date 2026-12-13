@@ -22,6 +22,7 @@ describe('UniformDistribution', () => {
 		[0, Number.POSITIVE_INFINITY],
 		[2, 2],
 		[3, 2],
+		[-Number.MAX_VALUE, Number.MAX_VALUE],
 	] as const)('rejects invalid bounds %s and %s', (minimum, maximum) => {
 		expect(() => new UniformDistribution(minimum, maximum)).toThrow(RangeError);
 	});
