@@ -1,11 +1,3 @@
-import {
-	AccessorNode,
-	AssignmentNode,
-	FunctionNode,
-	OperatorNode,
-	ParenthesisNode,
-	SymbolNode,
-} from 'mathjs';
 import * as math from 'mathjs';
 import {
 	ParserExtensionResult,
@@ -107,66 +99,47 @@ function toUnsureTree(
 	node: math.MathNode,
 	ranges: Map<string, UnsureRangeNode>
 ): UnsureExpressionNode {
-	if (node instanceof SymbolNode) {
+	if (math.isSymbolNode(node)) {
 		const range = ranges.get(node.name);
 		return range ?? { kind: 'symbol', name: node.name };
 	}
 
-	if (node instanceof OperatorNode) {
-		const operatorNode = node as unknown as {
-			op: string;
-			args: math.MathNode[];
-		};
+	if (math.isOperatorNode(node)) {
 		return {
 			kind: 'operator',
-			operator: operatorNode.op,
-			args: operatorNode.args.map(arg => toUnsureTree(arg, ranges)),
+			operator: node.op,
+			args: node.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
 
-	if (node instanceof FunctionNode) {
-		const functionNode = node as unknown as {
-			fn: math.MathNode;
-			args: math.MathNode[];
-		};
+	if (math.isFunctionNode(node)) {
 		return {
 			kind: 'function',
-			name: functionNode.fn.toString(),
-			args: functionNode.args.map(arg => toUnsureTree(arg, ranges)),
+			name: node.fn.toString(),
+			args: node.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
 
-	if (node instanceof ParenthesisNode) {
-		const parenthesisNode = node as unknown as {
-			content: math.MathNode;
-		};
+	if (math.isParenthesisNode(node)) {
 		return {
 			kind: 'parenthesis',
-			expression: toUnsureTree(parenthesisNode.content, ranges),
+			expression: toUnsureTree(node.content, ranges),
 		};
 	}
 
-	if (node instanceof AccessorNode) {
-		const accessorNode = node as unknown as {
-			object: math.MathNode;
-			index: math.MathNode;
-		};
+	if (math.isAccessorNode(node)) {
 		return {
 			kind: 'accessor',
-			object: toUnsureTree(accessorNode.object, ranges),
-			index: toUnsureTree(accessorNode.index, ranges),
+			object: toUnsureTree(node.object, ranges),
+			index: toUnsureTree(node.index, ranges),
 		};
 	}
 
-	if (node instanceof AssignmentNode) {
-		const assignmentNode = node as unknown as {
-			object: math.MathNode;
-			value: math.MathNode;
-		};
+	if (math.isAssignmentNode(node)) {
 		return {
 			kind: 'assignment',
-			name: assignmentNode.object.toString(),
-			expression: toUnsureTree(assignmentNode.value, ranges),
+			name: node.object.toString(),
+			expression: toUnsureTree(node.value, ranges),
 		};
 	}
 
