@@ -18,14 +18,14 @@ Priorities are organized into three phases: P0 establishes the core functionalit
 
 - Reuse Numerals' existing code-block identifier and processing entry point. P0 uses Unsure inside the existing `math` code block.
 - When an expression contains Unsure-specific syntax, Unsure handles uncertain-number syntax and its parameter modifiers. Ordinary expressions continue to be processed by Numerals according to its existing rules.
-- `~` and `+-` are Unsure-specific syntax markers in P0. `@` is already part of Numerals' syntax and must not be used by itself to identify an Unsure expression.
+- `~` is the only Unsure-specific uncertainty syntax marker in P0. `@` is already part of Numerals' syntax and must not be used by itself to identify an Unsure expression.
 - Reuse Numerals' existing code-block processing, editor refresh, inline rendering, and result-layout mechanisms. Ensure that all three layouts—Two panes, Answer to the right, and Answer below—continue to work. Do not add a separate panel.
 - Preserve support for multiple expressions in one code block. An invalid Unsure expression must not prevent other valid expressions in the same block from being processed.
 - Inline-math support is not required in P0; adapting inline expressions is deferred to P1.
 
 #### Uncertain-Number Syntax and Expressions
 
-- Support interval notation, such as `3~6`, and uncertainty notation, such as `3+-6`.
+- Support interval notation, such as `3~6`; `+-` is not part of Unsure syntax.
 - Support the four basic arithmetic operators: `+`, `-`, `*`, and `/`, as well as parentheses.
 - Support nested function calls. A representative case is `sqrt(3~6)`.
 - Support negative intervals (e.g. `-3~-1`), decimal intervals (e.g. `0.5~1.25`), and degenerate intervals (e.g. `3~3`).
@@ -89,11 +89,10 @@ The following are representative core acceptance cases, not the complete test sc
 (3~6 - 2~4) @N95
 (3~6 * 2~4) @N95
 (3~6 / 2~4) @N95
-(3+-6 + 2+-4) @N95
 sqrt(3~6)
 ```
 
-These cases cover the four basic arithmetic operators, both uncertain-number notations, expression-level parameter propagation, and nested function calls. Every feature implemented in P0 must have corresponding tests; passing only the representative cases above is not sufficient for acceptance.
+These cases cover the four basic arithmetic operators, interval notation, expression-level parameter propagation, and nested function calls. Every feature implemented in P0 must have corresponding tests; passing only the representative cases above is not sufficient for acceptance.
 
 The complete test scope must also cover Uniform and Normal distributions, global defaults, local parameter overrides, independent parameters for multiple uncertain numbers, parameter-inheritance precedence, negative/decimal/degenerate intervals, scientific notation, invalid input, division by zero, and interval-bound behavior.
 
