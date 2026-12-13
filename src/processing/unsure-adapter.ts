@@ -30,8 +30,13 @@ export function createUnsureCalculationContext(scope: NumeralsScope): Calculatio
 			return evaluateNumber(node.evaluate(scope));
 		},
 		evaluateFunction(name, args) {
-			const expression = `${name}(${args.join(',')})`;
-			return evaluateNumber(math.evaluate(expression, scope));
+			const scopeFunction = scope.get(name);
+			const mathFunction = (math as unknown as Record<string, unknown>)[name];
+			const candidate = scopeFunction ?? mathFunction;
+			if (typeof candidate !== 'function') {
+				throw new TypeError(`Unknown mathematical function: ${name}`);
+			}
+			return evaluateNumber(Reflect.apply(candidate, undefined, args));
 		},
 	};
 }
