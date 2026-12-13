@@ -126,12 +126,12 @@ function toUnsureTree(
 
 	if (node instanceof FunctionNode) {
 		const functionNode = node as unknown as {
-			fn: string;
+			fn: math.MathNode;
 			args: math.MathNode[];
 		};
 		return {
 			kind: 'function',
-			name: functionNode.fn,
+			name: functionNode.fn.toString(),
 			args: functionNode.args.map(arg => toUnsureTree(arg, ranges)),
 		};
 	}
