@@ -155,6 +155,11 @@ export function calculateMonteCarlo(
 	runOptions: MonteCarloOptions = {}
 ): CalculationResult {
 	options.validate();
+	const iterations = runOptions.iterations ?? DEFAULT_ITERATIONS;
+	if (!Number.isSafeInteger(iterations) || iterations <= 0) {
+		throw new RangeError('Iterations must be a positive safe integer.');
+	}
+
 	const hasUncertainRange = containsUncertainRange(tree);
 	const random = runOptions.random ?? new MathRandomSource();
 	const formula = compileNode(tree, context, options, random);
@@ -185,11 +190,6 @@ export function calculateMonteCarlo(
 			invalidSampleCount: 0,
 			hadInvalidValues: false,
 		};
-	}
-
-	const iterations = runOptions.iterations ?? DEFAULT_ITERATIONS;
-	if (!Number.isSafeInteger(iterations) || iterations <= 0) {
-		throw new RangeError('Iterations must be a positive safe integer.');
 	}
 
 	const values = new Array<number>(iterations);
