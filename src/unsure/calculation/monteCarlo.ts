@@ -43,6 +43,26 @@ function containsRange(node: UnsureExpressionNode): boolean {
 	}
 }
 
+function containsUncertainRange(node: UnsureExpressionNode): boolean {
+	switch (node.kind) {
+		case 'range':
+			return node.lower !== node.upper;
+		case 'operator':
+		case 'function':
+			return node.args.some(containsUncertainRange);
+		case 'parenthesis':
+		case 'parameterized':
+			return containsUncertainRange(node.kind === 'parenthesis' ? node.expression : node.expression);
+		case 'accessor':
+			return containsUncertainRange(node.object) || containsUncertainRange(node.index);
+		case 'assignment':
+			return containsUncertainRange(node.expression);
+		case 'constant':
+		case 'symbol':
+			return false;
+	}
+}
+
 function createRangeSampler(
 	node: UnsureRangeNode,
 	options: CalculationOptions,
@@ -135,13 +155,43 @@ export function calculateMonteCarlo(
 	runOptions: MonteCarloOptions = {}
 ): CalculationResult {
 	options.validate();
+	const hasUncertainRange = containsUncertainRange(tree);
+	const random = runOptions.random ?? new MathRandomSource();
+	const formula = compileNode(tree, context, options, random);
+
+	// A tree containing only degenerate ranges is deterministic. Evaluate it once
+	// instead of running a Monte Carlo loop over the same value.
+	if (!hasUncertainRange) {
+		const value = formula();
+		if (!Number.isFinite(value)) {
+			return {
+				isInvalid: true,
+				invalidValue: value,
+				lower: null,
+				upper: null,
+				confidenceLevel: DISPLAYED_CONFIDENCE_LEVEL,
+				sampleCount: 1,
+				invalidSampleCount: 1,
+				hadInvalidValues: true,
+			};
+		}
+		return {
+			isInvalid: false,
+			invalidValue: null,
+			lower: value,
+			upper: value,
+			confidenceLevel: DISPLAYED_CONFIDENCE_LEVEL,
+			sampleCount: 1,
+			invalidSampleCount: 0,
+			hadInvalidValues: false,
+		};
+	}
+
 	const iterations = runOptions.iterations ?? DEFAULT_ITERATIONS;
 	if (!Number.isSafeInteger(iterations) || iterations <= 0) {
 		throw new RangeError('Iterations must be a positive safe integer.');
 	}
 
-	const random = runOptions.random ?? new MathRandomSource();
-	const formula = compileNode(tree, context, options, random);
 	const values = new Array<number>(iterations);
 	let invalidCount = 0;
 	let invalidValue: number | null = null;
