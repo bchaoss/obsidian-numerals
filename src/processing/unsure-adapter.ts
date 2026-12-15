@@ -88,6 +88,9 @@ export function formatUnsureCalculationResult(result: CalculationResult): Unsure
 	if (result.isInvalid || result.lower === null || result.upper === null) {
 		throw new RangeError('The Unsure expression produced too many invalid samples.');
 	}
+	if (result.sampleCount === 1) {
+		return result.lower;
+	}
 	return {
 		kind: 'unsure-interval',
 		lower: result.lower,
