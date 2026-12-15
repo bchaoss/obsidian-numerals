@@ -127,12 +127,13 @@ function extractRanges(source: string): {
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
 				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
+			const parameters = modifier ? parseModifier(modifier) : undefined;
 			if (lower === upper) return prefix + lowerText;
 
 			const placeholder = '__unsure_range_' + index++ + '__';
 			ranges.set(placeholder, {
 				kind: 'range', operator, lower, upper, raw,
-				parameters: modifier ? parseModifier(modifier) : undefined,
+				parameters,
 			});
 			return prefix + placeholder;
 		}
