@@ -25,38 +25,17 @@ function getMathNode(node: Exclude<UnsureExpressionNode, UnsureRangeNode | { kin
 function containsRange(node: UnsureExpressionNode): boolean {
 	switch (node.kind) {
 		case 'range':
-			return true;
+			return node.lower !== node.upper;
 		case 'operator':
 		case 'function':
 			return node.args.some(containsRange);
 		case 'parenthesis':
-			return containsRange(node.expression);
 		case 'parameterized':
 			return containsRange(node.expression);
 		case 'accessor':
 			return containsRange(node.object) || containsRange(node.index);
 		case 'assignment':
 			return containsRange(node.expression);
-		case 'constant':
-		case 'symbol':
-			return false;
-	}
-}
-
-function containsUncertainRange(node: UnsureExpressionNode): boolean {
-	switch (node.kind) {
-		case 'range':
-			return node.lower !== node.upper;
-		case 'operator':
-		case 'function':
-			return node.args.some(containsUncertainRange);
-		case 'parenthesis':
-		case 'parameterized':
-			return containsUncertainRange(node.expression);
-		case 'accessor':
-			return containsUncertainRange(node.object) || containsUncertainRange(node.index);
-		case 'assignment':
-			return containsUncertainRange(node.expression);
 		case 'constant':
 		case 'symbol':
 			return false;
@@ -160,7 +139,7 @@ export function calculateMonteCarlo(
 		throw new RangeError('Iterations must be a positive safe integer.');
 	}
 
-	const hasUncertainRange = containsUncertainRange(tree);
+	const hasUncertainRange = containsRange(tree);
 	const random = runOptions.random ?? new MathRandomSource();
 	const formula = compileNode(tree, context, options, random);
 
