@@ -17,6 +17,18 @@ describe('Unsure expression parser', () => {
 		expect(result.tree).toMatchObject({ kind: 'range', lower, upper, operator: '~' });
 	});
 
+	test('reduces degenerate ranges to ordinary numeric nodes', () => {
+		const result = parseUnsureExpression('3~3 + sqrt(4)');
+		expect(result.tree).toMatchObject({
+			kind: 'operator',
+			operator: '+',
+			args: [
+				{ kind: 'constant', value: expect.objectContaining({ value: 3 }) },
+				{ kind: 'function', name: 'sqrt' },
+			],
+		});
+	});
+
 	test.each([
 		['+', '3~6 + 2~4'],
 		['-', '3~6 - 2~4'],
