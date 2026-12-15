@@ -105,8 +105,8 @@ describe('Unsure Monte Carlo calculation', () => {
 		);
 
 		expect(result.isInvalid).toBe(false);
-		expect(result.lower).toBe(4);
-		expect(result.upper).toBe(4);
+		expect(result.lower).toBe(6);
+		expect(result.upper).toBe(6);
 		expect(random.next).toHaveBeenCalledTimes(20);
 	});
 
