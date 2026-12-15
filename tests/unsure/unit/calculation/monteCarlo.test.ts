@@ -77,6 +77,39 @@ describe('Unsure Monte Carlo calculation', () => {
 		expect(result.upper).toBe(5);
 	});
 
+	test('evaluates degenerate-only expressions once without sampling', () => {
+		const evaluateNode = jest.fn((node: MathNode) => Number(node.compile().evaluate()));
+		const random = { next: jest.fn(() => 0.5) };
+		const result = calculateMonteCarlo(
+			parseUnsureExpression('3~3 + sqrt(4)').tree,
+			{ ...context, evaluate: evaluateNode },
+			undefined,
+			{ iterations: 100, random }
+		);
+
+		expect(result.isInvalid).toBe(false);
+		expect(result.lower).toBe(5);
+		expect(result.upper).toBe(5);
+		expect(result.sampleCount).toBe(1);
+		expect(evaluateNode).toHaveBeenCalledTimes(1);
+		expect(random.next).not.toHaveBeenCalled();
+	});
+
+	test('samples only non-degenerate ranges in mixed expressions', () => {
+		const random = { next: jest.fn(() => 0.5) };
+		const result = calculateMonteCarlo(
+			parseUnsureExpression('3~3 + 2~4').tree,
+			context,
+			new CalculationOptions({ distribution: 'uniform' }),
+			{ iterations: 20, random }
+		);
+
+		expect(result.isInvalid).toBe(false);
+		expect(result.lower).toBe(4);
+		expect(result.upper).toBe(4);
+		expect(random.next).toHaveBeenCalledTimes(20);
+	});
+
 	test('uses the configured normal distribution and confidence level', () => {
 		const result = calculateMonteCarlo(
 			parseUnsureExpression('3~6').tree,
