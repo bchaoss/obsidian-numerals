@@ -84,7 +84,7 @@ export function calculateUnsureExpression(
 	return calculateMonteCarlo(tree, createUnsureCalculationContext(scope), options);
 }
 
-export function formatUnsureCalculationResult(result: CalculationResult): UnsureIntervalResult {
+export function formatUnsureCalculationResult(result: CalculationResult): number | UnsureIntervalResult {
 	if (result.isInvalid || result.lower === null || result.upper === null) {
 		throw new RangeError('The Unsure expression produced too many invalid samples.');
 	}
