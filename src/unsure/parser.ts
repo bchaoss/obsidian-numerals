@@ -122,15 +122,17 @@ function extractRanges(source: string): {
 	const transformed = source.replace(
 		RANGE_PATTERN,
 		(raw, prefix: string, lowerText: string, operator: '~', upperText: string, modifier?: string) => {
-			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
 				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
+			const parameters = modifier ? parseModifier(modifier) : undefined;
+			if (lower === upper) return prefix + lowerText;
+
+			const placeholder = '__unsure_range_' + index++ + '__';
 			ranges.set(placeholder, {
-				kind: 'range', operator, lower, upper, raw,
-				parameters: modifier ? parseModifier(modifier) : undefined,
+				kind: 'range', operator, lower, upper, raw, parameters,
 			});
 			return prefix + placeholder;
 		}
