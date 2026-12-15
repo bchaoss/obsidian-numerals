@@ -52,7 +52,7 @@ function containsUncertainRange(node: UnsureExpressionNode): boolean {
 			return node.args.some(containsUncertainRange);
 		case 'parenthesis':
 		case 'parameterized':
-			return containsUncertainRange(node.kind === 'parenthesis' ? node.expression : node.expression);
+			return containsUncertainRange(node.expression);
 		case 'accessor':
 			return containsUncertainRange(node.object) || containsUncertainRange(node.index);
 		case 'assignment':
@@ -164,8 +164,6 @@ export function calculateMonteCarlo(
 	const random = runOptions.random ?? new MathRandomSource();
 	const formula = compileNode(tree, context, options, random);
 
-	// A tree containing only degenerate ranges is deterministic. Evaluate it once
-	// instead of running a Monte Carlo loop over the same value.
 	if (!hasUncertainRange) {
 		const value = formula();
 		if (!Number.isFinite(value)) {
