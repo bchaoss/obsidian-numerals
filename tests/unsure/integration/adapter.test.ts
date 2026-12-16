@@ -92,6 +92,13 @@ describe('Unsure integration adapter', () => {
 			.toThrow('@90 only works with Normal distribution.');
 	});
 
+	test('allows an explicit Normal modifier with a Uniform default', () => {
+		const scope = new NumeralsScope();
+		const settings = { ...DEFAULT_SETTINGS, unsureDefaultDistribution: 'uniform' as const };
+		const result = evaluateNumeralsExpression('3~6 @N90', scope, settings);
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
+	});
+
 	test('accepts the Normal confidence shorthand with a Normal default', () => {
 		const scope = new NumeralsScope();
 		const result = evaluateNumeralsExpression('3~6 @90', scope, DEFAULT_SETTINGS);
