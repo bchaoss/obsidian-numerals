@@ -203,7 +203,7 @@ export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const expressionSource = outerModifier ? outerModifier[1] : source;
 	const extracted = extractRanges(expressionSource);
 	if (extracted.source.includes('~')) {
-		throw new SyntaxError('Incomplete range expression: expected a numeric value on both sides of "~".');
+		throw new SyntaxError('Incomplete range near ~.');
 	}
 	const mathNode = mathParse(extracted.source);
 	const tree = toUnsureTree(mathNode, extracted.ranges);
