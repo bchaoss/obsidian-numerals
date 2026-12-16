@@ -16,13 +16,14 @@ import {
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 const MODIFIER_PATTERN = /@(?:n(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)n|u)/i;
 const RANGE_PATTERN = new RegExp(
-	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u)))?',
+	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|\\d+(?:\\.\\d+)?|u)))?',
 	'gi'
 );
 
 export interface UnsureParameters {
 	distribution?: 'normal' | 'uniform';
 	confidenceLevel?: number;
+	normalConfidenceShorthand?: boolean;
 }
 
 export interface UnsureRangeNode {
@@ -106,11 +107,16 @@ function parseModifier(modifier: string): UnsureParameters {
 	const match = MODIFIER_PATTERN.exec(modifier);
 	if (!match) throw new SyntaxError('Invalid unsure parameter modifier: ' + modifier);
 	if (modifier.toLowerCase() === '@u') return { distribution: 'uniform' };
-	const confidenceLevel = Number(match[1] ?? match[2]);
+	const isNormalConfidenceShorthand = match[3] !== undefined;
+	const confidenceLevel = Number(match[1] ?? match[2] ?? match[3]);
 	if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 100) {
 		throw new RangeError('Confidence level must be greater than 0 and less than 100.');
 	}
-	return { distribution: 'normal', confidenceLevel };
+	return {
+		distribution: 'normal',
+		confidenceLevel,
+		...(isNormalConfidenceShorthand ? { normalConfidenceShorthand: true } : {}),
+	};
 }
 
 function extractRanges(source: string): {
