@@ -89,6 +89,13 @@ function evaluateNumber(value: unknown): number {
 	return value;
 }
 
+function evaluateSampledNumber(value: unknown): number {
+	if (typeof value !== 'number') {
+		throw new TypeError('Unsure calculations require numeric values.');
+	}
+	return value;
+}
+
 export function createUnsureCalculationContext(scope: NumeralsScope): CalculationContext {
 	return {
 		evaluate(node) {
@@ -101,7 +108,7 @@ export function createUnsureCalculationContext(scope: NumeralsScope): Calculatio
 			if (typeof candidate !== 'function') {
 				throw new TypeError(`Unknown mathematical function: ${name}`);
 			}
-			return evaluateNumber(Reflect.apply(candidate, undefined, args));
+			return evaluateSampledNumber(Reflect.apply(candidate, undefined, args));
 		},
 	};
 }
