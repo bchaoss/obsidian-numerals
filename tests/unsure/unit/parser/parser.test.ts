@@ -95,6 +95,10 @@ describe('Unsure expression parser', () => {
 		expect(result.mathNode).toBeInstanceOf(math.FunctionNode);
 	});
 
+	test.each(['3~', '~3', '3~x'])('rejects incomplete range %s', source => {
+		expect(() => parseUnsureExpression(source)).toThrow('Incomplete range near ~.');
+	});
+
 	test('rejects malformed surrounding math syntax', () => {
 		expect(() => parseUnsureExpression('sqrt(3~6')).toThrow();
 	});
