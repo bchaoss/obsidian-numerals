@@ -52,6 +52,27 @@ export function formatNumeralsResult(
 	};
 }
 
+function containsRange(node: UnsureExpressionNode): boolean {
+	switch (node.kind) {
+		case 'range':
+			return true;
+		case 'parameterized':
+			return containsRange(node.expression);
+		case 'operator':
+		case 'function':
+			return node.args.some(containsRange);
+		case 'parenthesis':
+			return containsRange(node.expression);
+		case 'accessor':
+			return containsRange(node.object) || containsRange(node.index);
+		case 'assignment':
+			return containsRange(node.expression);
+		case 'constant':
+		case 'symbol':
+			return false;
+	}
+}
+
 function evaluateNumber(value: unknown): number {
 	if (typeof value !== 'number' || !Number.isFinite(value)) {
 		throw new TypeError('Unsure calculations require numeric values.');
@@ -112,12 +133,10 @@ export function evaluateNumeralsExpression(
 			distribution: settings.unsureDefaultDistribution,
 			confidenceLevel: settings.unsureConfidenceLevel,
 		});
-		const result = calculateUnsureExpression(
-			parsed.metadata as UnsureExpressionNode,
-			scope,
-			options
-		);
-		return formatUnsureCalculationResult(result);
+		const tree = parsed.metadata as UnsureExpressionNode;
+		const result = calculateUnsureExpression(tree, scope, options);
+		const formattedResult = formatUnsureCalculationResult(result);
+		return containsRange(tree) ? formattedResult : formattedResult.lower;
 	} catch (error) {
 		throw new UnsureCalculationError(error instanceof Error ? error.message : String(error));
 	}
