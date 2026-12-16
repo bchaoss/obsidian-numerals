@@ -90,6 +90,9 @@ function evaluateNumber(value: unknown): number {
 }
 
 function evaluateSampledNumber(value: unknown): number {
+	if (math.isComplex(value)) {
+		return Number.NaN;
+	}
 	if (typeof value !== 'number') {
 		throw new TypeError('Unsure calculations require numeric values.');
 	}
