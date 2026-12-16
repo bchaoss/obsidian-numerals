@@ -17,6 +17,16 @@ describe('Unsure expression parser', () => {
 		expect(result.tree).toMatchObject({ kind: 'range', lower, upper, operator: '~' });
 	});
 
+	test('parses a degenerate range as a constant', () => {
+		const result = parseUnsureExpression('3~3');
+		expect(result.tree).toMatchObject({
+			kind: 'constant',
+			value: { value: 3 },
+		});
+		expect(result.tree.kind).toBe('constant');
+		expect(result.mathNode).toBeInstanceOf(math.ConstantNode);
+	});
+
 	test.each([
 		['+', '3~6 + 2~4'],
 		['-', '3~6 - 2~4'],
