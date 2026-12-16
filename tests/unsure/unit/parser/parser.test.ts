@@ -60,6 +60,19 @@ describe('Unsure expression parser', () => {
 		});
 	});
 
+
+	test('parses the Normal confidence shorthand', () => {
+		const result = parseUnsureExpression('3~6 @90');
+		expect(result.tree).toMatchObject({
+			kind: 'range',
+			parameters: {
+				distribution: 'normal',
+				confidenceLevel: 90,
+				normalConfidenceShorthand: true,
+			},
+		});
+	});
+
 	test('rejects invalid local confidence levels', () => {
 		expect(() => parseUnsureExpression('3~6 @N100')).toThrow(RangeError);
 		expect(() => parseUnsureExpression('(3~6 + 2~4) @0N')).toThrow(RangeError);
