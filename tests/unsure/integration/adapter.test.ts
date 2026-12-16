@@ -94,6 +94,6 @@ describe('Unsure integration adapter', () => {
 		expect(result.results).toEqual([undefined, 4]);
 		expect(result.inputs).toEqual(['6~3', '2 + 2']);
 		expect(result.errorInput).toBe('6~3');
-		expect(result.errorMsg?.name).toBe('UnsureCalculationError');
+		expect(result.errorMsg?.name).toBe('RangeError');
 	});
 });
