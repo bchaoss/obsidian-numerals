@@ -113,7 +113,7 @@ function parseModifier(modifier: string): UnsureParameters {
 		throw new RangeError('Confidence level must be greater than 0 and less than 100.');
 	}
 	return {
-		distribution: 'normal',
+		...(!isNormalConfidenceShorthand ? { distribution: 'normal' as const } : {}),
 		confidenceLevel,
 		...(isNormalConfidenceShorthand ? { normalConfidenceShorthand: true } : {}),
 	};
