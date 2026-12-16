@@ -10,10 +10,19 @@ import {
 	type UnsureExpressionNode,
 } from '../unsure';
 
+const DISPLAY_ERROR_NAMES = new Set(['SyntaxError', 'TypeError', 'RangeError']);
+
+function getUnsureDisplayErrorName(error: unknown): string {
+	if (error instanceof Error && DISPLAY_ERROR_NAMES.has(error.name)) {
+		return error.name;
+	}
+	return 'Error';
+}
+
 export class UnsureCalculationError extends Error {
-	constructor(message: string) {
+	constructor(message: string, displayName = 'Error') {
 		super(message);
-		this.name = 'UnsureCalculationError';
+		this.name = displayName;
 		Object.setPrototypeOf(this, UnsureCalculationError.prototype);
 	}
 }
@@ -138,6 +147,7 @@ export function evaluateNumeralsExpression(
 		const formattedResult = formatUnsureCalculationResult(result);
 		return containsRange(tree) ? formattedResult : formattedResult.lower;
 	} catch (error) {
-		throw new UnsureCalculationError(error instanceof Error ? error.message : String(error));
+		const message = error instanceof Error ? error.message : String(error);
+		throw new UnsureCalculationError(message, getUnsureDisplayErrorName(error));
 	}
 }
