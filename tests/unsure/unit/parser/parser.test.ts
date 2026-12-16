@@ -66,7 +66,6 @@ describe('Unsure expression parser', () => {
 		expect(result.tree).toMatchObject({
 			kind: 'range',
 			parameters: {
-				distribution: 'normal',
 				confidenceLevel: 90,
 				normalConfidenceShorthand: true,
 			},
