@@ -202,6 +202,9 @@ export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const outerModifier = trimmed.match(/^(.*\))\s+(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|u))$/i);
 	const expressionSource = outerModifier ? outerModifier[1] : source;
 	const extracted = extractRanges(expressionSource);
+	if (extracted.source.includes('~')) {
+		throw new SyntaxError('Incomplete range expression: expected a numeric value on both sides of "~".');
+	}
 	const mathNode = mathParse(extracted.source);
 	const tree = toUnsureTree(mathNode, extracted.ranges);
 	return {
@@ -218,10 +221,7 @@ export function registerUnsureParser(): () => void {
 	return registerParserExtension({
 		id: 'unsure',
 		parse(source): ParserExtensionResult | null {
-			RANGE_PATTERN.lastIndex = 0;
-			const hasRange = RANGE_PATTERN.test(source);
-			RANGE_PATTERN.lastIndex = 0;
-			if (!hasRange) return null;
+			if (!source.includes('~')) return null;
 			const parsed = parseUnsureExpression(source);
 			return { node: parsed.mathNode, metadata: parsed.tree };
 		},
