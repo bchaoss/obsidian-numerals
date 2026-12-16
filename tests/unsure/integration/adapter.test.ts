@@ -60,6 +60,11 @@ describe('Unsure integration adapter', () => {
 		expect(result.canonical).toBe(`${lower.canonical}~${upper.canonical}`);
 	});
 
+	test('renders degenerate ranges as ordinary numeric results', () => {
+		const scope = new NumeralsScope();
+		expect(evaluateNumeralsExpression('3~3 + 2~2', scope, DEFAULT_SETTINGS)).toBe(5);
+	});
+
 	test('routes range expressions through the Unsure core', () => {
 		const scope = new NumeralsScope();
 		const result = evaluateNumeralsExpression('3~6', scope, DEFAULT_SETTINGS);
