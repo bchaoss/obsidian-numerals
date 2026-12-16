@@ -84,6 +84,20 @@ describe('Unsure integration adapter', () => {
 		expect(result).toMatchObject({ kind: 'unsure-interval' });
 	});
 
+
+	test('rejects the Normal confidence shorthand with a Uniform default', () => {
+		const scope = new NumeralsScope();
+		const settings = { ...DEFAULT_SETTINGS, unsureDefaultDistribution: 'uniform' as const };
+		expect(() => evaluateNumeralsExpression('3~6 @90', scope, settings))
+			.toThrow('@90 only works with Normal distribution.');
+	});
+
+	test('accepts the Normal confidence shorthand with a Normal default', () => {
+		const scope = new NumeralsScope();
+		const result = evaluateNumeralsExpression('3~6 @90', scope, DEFAULT_SETTINGS);
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
+	});
+
 	test('does not treat an at modifier as an Unsure syntax marker', () => {
 		const scope = new NumeralsScope();
 		expect(() => evaluateNumeralsExpression('2 @N95', scope, DEFAULT_SETTINGS))
