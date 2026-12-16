@@ -77,6 +77,13 @@ describe('Unsure integration adapter', () => {
 		expect(result).toMatchObject({ kind: 'unsure-interval' });
 	});
 
+	test('continues Monte Carlo sampling when a nested function returns non-finite values', () => {
+		const scope = new NumeralsScope();
+		const settings = { ...DEFAULT_SETTINGS, unsureConfidenceLevel: 50 };
+		const result = evaluateNumeralsExpression('sqrt(3~6)', scope, settings);
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
+	});
+
 	test('does not treat an at modifier as an Unsure syntax marker', () => {
 		const scope = new NumeralsScope();
 		expect(() => evaluateNumeralsExpression('2 @N95', scope, DEFAULT_SETTINGS))
