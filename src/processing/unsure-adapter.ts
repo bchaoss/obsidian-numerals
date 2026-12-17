@@ -76,6 +76,26 @@ export function shouldContinueAfterUnsureError(error: Error): boolean {
 	return error instanceof UnsureCalculationError;
 }
 
+/**
+ * Evaluate a Numerals block and select its formatter, keeping Unsure integration
+ * decisions inside this adapter rather than the rendering orchestrator.
+ */
+export function evaluateBlockWithUnsureIntegration(
+	processedSource: string,
+	scope: NumeralsScope,
+	transparentLineIndexes: readonly number[],
+	settings: NumeralsSettings,
+	formatter: ResultFormatter
+) {
+	const hasUnsureSyntax = processedSource.includes('~');
+	return {
+		evaluationResult: hasUnsureSyntax
+			? evaluateUnsureBlock(processedSource, scope, transparentLineIndexes, settings)
+			: evaluateMathFromSourceStrings(processedSource, scope, transparentLineIndexes),
+		formatter: hasUnsureSyntax ? createUnsureAwareFormatter(formatter) : formatter,
+	};
+}
+
 /** Evaluate a block through Numerals' row evaluator with Unsure-specific expression handling. */
 export function evaluateUnsureBlock(
 	processedSource: string,
