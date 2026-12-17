@@ -5,7 +5,7 @@ import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
 import { evaluateMathFromSourceStrings } from '../processing/evaluator';
-import { createUnsureAwareFormatter, evaluateNumeralsExpression, shouldContinueAfterUnsureError } from '../processing/unsure-adapter';
+import { createUnsureAwareFormatter, evaluateUnsureBlock } from '../processing/unsure-adapter';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -266,12 +266,11 @@ export function processAndRenderNumeralsBlockFromSource(
 	// Keep the original Numerals path unchanged unless the block contains Unsure syntax.
 	const hasUnsureSyntax = processedBlock.processedSource.includes('~');
 	const evaluationResult = hasUnsureSyntax
-		? evaluateMathFromSourceStrings(
+		? evaluateUnsureBlock(
 			processedBlock.processedSource,
 			scope,
 			processedBlock.transparentLineIndexes,
-			(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
-			shouldContinueAfterUnsureError
+			settings
 		)
 		: evaluateMathFromSourceStrings(
 			processedBlock.processedSource,
