@@ -61,6 +61,20 @@ export function formatNumeralsResult(
 	};
 }
 
+/** Decorate Numerals' formatter without changing its implementation or renderer contracts. */
+export function createUnsureAwareFormatter(formatter: ResultFormatter): ResultFormatter {
+	return {
+		format(value, overrides) {
+			return formatNumeralsResult(value, formatter, overrides);
+		},
+	};
+}
+
+/** Let the host evaluator continue only for errors produced by the Unsure adapter. */
+export function shouldContinueAfterUnsureError(error: Error): boolean {
+	return error instanceof UnsureCalculationError;
+}
+
 function containsRange(node: UnsureExpressionNode): boolean {
 	switch (node.kind) {
 		case 'range':

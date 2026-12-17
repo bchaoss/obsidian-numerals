@@ -2,7 +2,6 @@ import { LineRenderData, RenderContext } from '../numerals.types';
 import { BaseLineRenderer } from './BaseLineRenderer';
 import { mathjaxLoop } from '../rendering/displayUtils';
 import { expressionToTeX } from '../rendering/texRendering';
-import { formatNumeralsResult } from '../processing/unsure-adapter';
 
 export class TeXRenderer extends BaseLineRenderer {
 	renderLine(
@@ -41,9 +40,8 @@ export class TeXRenderer extends BaseLineRenderer {
 		lineData: LineRenderData,
 		context: RenderContext
 	): void {
-		const texResult = formatNumeralsResult(
+		const texResult = context.formatter.format(
 			lineData.result,
-			context.formatter,
 			context.formatOverrides
 		).tex;
 		const resultTexElement = resultElement.createEl('span', { cls: 'numerals-tex' });

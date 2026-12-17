@@ -1,6 +1,5 @@
 import * as math from 'mathjs';
 import { NumeralsScope, NumeralsError } from '../numerals.types';
-import { UnsureCalculationError } from './unsure-adapter';
 
 /**
  * Evaluates a block of math expressions and returns the results. Each row is evaluated separately
@@ -24,7 +23,8 @@ export function evaluateMathFromSourceStrings(
 	processedSource: string,
 	scope: NumeralsScope,
 	transparentLineIndexes: readonly number[] = [],
-	evaluateExpression: (source: string, scope: NumeralsScope) => unknown = (source, currentScope) => math.evaluate(source, currentScope)
+	evaluateExpression: (source: string, scope: NumeralsScope) => unknown = (source, currentScope) => math.evaluate(source, currentScope),
+	shouldContinueOnError?: (error: Error, source: string) => boolean
 ): {
 	results: unknown[];
 	inputs: string[];
@@ -99,16 +99,17 @@ export function evaluateMathFromSourceStrings(
 				segmentResults.push(result);
 			}
 		} catch (error: unknown) {
-			if (error instanceof UnsureCalculationError) {
+			const evaluationError = error instanceof Error ? error : new Error(String(error));
+			if (shouldContinueOnError?.(evaluationError, row)) {
 				results.push(undefined);
 				inputs.push(row);
 				if (!errorMsg) {
-					errorMsg = error;
+					errorMsg = evaluationError;
 					errorInput = row;
 				}
 				continue;
 			}
-			errorMsg = error instanceof Error ? error : new Error(String(error));
+			errorMsg = evaluationError;
 			errorInput = row;
 			break;
 		}

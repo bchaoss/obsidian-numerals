@@ -6,6 +6,7 @@ import { registerUnsureParser } from '../../../src/unsure/parser';
 import {
 	evaluateNumeralsExpression,
 	formatNumeralsResult,
+	shouldContinueAfterUnsureError,
 	formatUnsureCalculationResult,
 } from '../../../src/processing/unsure-adapter';
 import { evaluateMathFromSourceStrings } from '../../../src/processing/evaluator';
@@ -117,7 +118,8 @@ describe('Unsure integration adapter', () => {
 			'6~3\n2 + 2',
 			scope,
 			[],
-			(source, currentScope) => evaluateNumeralsExpression(source, currentScope, DEFAULT_SETTINGS)
+			(source, currentScope) => evaluateNumeralsExpression(source, currentScope, DEFAULT_SETTINGS),
+			shouldContinueAfterUnsureError
 		);
 		expect(result.results).toEqual([undefined, 4]);
 		expect(result.inputs).toEqual(['6~3', '2 + 2']);

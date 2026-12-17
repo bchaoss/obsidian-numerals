@@ -1,6 +1,5 @@
 import { LineRenderData, RenderContext } from '../numerals.types';
 import { renderComment } from '../rendering/linePreparation';
-import { formatNumeralsResult } from '../processing/unsure-adapter';
 import { ILineRenderer } from './ILineRenderer';
 
 export abstract class BaseLineRenderer implements ILineRenderer {
@@ -32,11 +31,7 @@ export abstract class BaseLineRenderer implements ILineRenderer {
 	): void {
 		const formattedResult =
 			context.settings.resultSeparator +
-			formatNumeralsResult(
-				lineData.result,
-				context.formatter,
-				context.formatOverrides
-			).text;
+			context.formatter.format(lineData.result, context.formatOverrides).text;
 		resultElement.setText(formattedResult);
 	}
 }
