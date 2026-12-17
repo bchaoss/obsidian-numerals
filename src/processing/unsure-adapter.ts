@@ -1,6 +1,7 @@
 import * as math from 'mathjs';
 import type { ResultFormatOverrides, ResultFormatter, FormattedResult } from '../formatting';
 import type { NumeralsScope, NumeralsSettings } from '../numerals.types';
+import { evaluateMathFromSourceStrings } from './evaluator';
 import { parseNumeralsExpression } from './parserExtensions';
 import {
 	calculateMonteCarlo,
@@ -73,6 +74,22 @@ export function createUnsureAwareFormatter(formatter: ResultFormatter): ResultFo
 /** Let the host evaluator continue only for errors produced by the Unsure adapter. */
 export function shouldContinueAfterUnsureError(error: Error): boolean {
 	return error instanceof UnsureCalculationError;
+}
+
+/** Evaluate a block through Numerals' row evaluator with Unsure-specific expression handling. */
+export function evaluateUnsureBlock(
+	processedSource: string,
+	scope: NumeralsScope,
+	transparentLineIndexes: readonly number[],
+	settings: NumeralsSettings
+) {
+	return evaluateMathFromSourceStrings(
+		processedSource,
+		scope,
+		transparentLineIndexes,
+		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
+		shouldContinueAfterUnsureError
+	);
 }
 
 function containsRange(node: UnsureExpressionNode): boolean {
