@@ -5,7 +5,7 @@ import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
 import { evaluateMathFromSourceStrings } from '../processing/evaluator';
-import { evaluateNumeralsExpression, formatNumeralsResult } from '../processing/unsure-adapter';
+import { createUnsureAwareFormatter, evaluateNumeralsExpression, shouldContinueAfterUnsureError } from '../processing/unsure-adapter';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -267,32 +267,36 @@ export function processAndRenderNumeralsBlockFromSource(
 		processedBlock.processedSource,
 		scope,
 		processedBlock.transparentLineIndexes,
-		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings)
+		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
+		shouldContinueAfterUnsureError
 	);
 
-	// Phase 6: Handle side effects (result insertions)
+	// Phase 6: Decorate the shared formatter at the Unsure integration boundary.
+	const unsureFormatter = createUnsureAwareFormatter(formatter);
+
+	// Phase 7: Handle side effects (result insertions)
 	handleResultInsertions(
 		evaluationResult.results,
 		processedBlock.blockInfo.insertion_lines,
-		formatter,
+		unsureFormatter,
 		processedBlock.formatOverrides,
 		ctx,
 		app,
 		el
 	);
 
-	// Phase 7: Render
+	// Phase 8: Render
 	const renderContext: RenderContext = {
 		renderStyle: blockRenderStyle,
 		settings,
-		formatter,
+		formatter: unsureFormatter,
 		formatOverrides: processedBlock.formatOverrides,
 		preProcessors,
 	};
 
 	renderNumeralsBlock(el, evaluationResult, processedBlock, renderContext);
 
-	// Phase 8: Render warnings (frontmatter errors, cross-note resolution warnings, etc.)
+	// Phase 9: Render warnings (frontmatter errors, cross-note resolution warnings, etc.)
 	const allWarnings = [...crossNoteResult.warnings, ...warnings];
 	for (const warning of allWarnings) {
 		const warningEl = el.createEl('div', { cls: 'numerals-warning' });
