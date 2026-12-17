@@ -4,7 +4,7 @@ import type { ResultFormatOverrides, ResultFormatter } from '../formatting';
 import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
-import { evaluateBlockWithUnsureIntegration } from '../processing/unsure-adapter';
+import { evaluateMathFromSourceStrings } from '../processing/evaluator';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -262,19 +262,17 @@ export function processAndRenderNumeralsBlockFromSource(
 	);
 
 	// Phase 5: Evaluate
-	const { evaluationResult, formatter: blockFormatter } = evaluateBlockWithUnsureIntegration(
+	const evaluationResult = evaluateMathFromSourceStrings(
 		processedBlock.processedSource,
 		scope,
-		processedBlock.transparentLineIndexes,
-		settings,
-		formatter
+		processedBlock.transparentLineIndexes
 	);
 
 	// Phase 6: Handle side effects (result insertions)
 	handleResultInsertions(
 		evaluationResult.results,
 		processedBlock.blockInfo.insertion_lines,
-		blockFormatter,
+		formatter,
 		processedBlock.formatOverrides,
 		ctx,
 		app,
@@ -285,7 +283,7 @@ export function processAndRenderNumeralsBlockFromSource(
 	const renderContext: RenderContext = {
 		renderStyle: blockRenderStyle,
 		settings,
-		formatter: blockFormatter,
+		formatter,
 		formatOverrides: processedBlock.formatOverrides,
 		preProcessors,
 	};
