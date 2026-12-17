@@ -1,6 +1,57 @@
 import * as math from 'mathjs';
 import { NumeralsScope, NumeralsError } from '../numerals.types';
 
+export type ExpressionEvaluation =
+	| { handled: false }
+	| { handled: true; value: unknown };
+
+/** Generic expression hook; extensions run before the default MathJS evaluator. */
+export interface ExpressionEvaluatorExtension {
+	id: string;
+	evaluate(source: string, scope: NumeralsScope): ExpressionEvaluation;
+	shouldContinueOnError?(error: Error, source: string): boolean;
+}
+
+const expressionEvaluatorExtensions = new Map<string, ExpressionEvaluatorExtension>();
+
+export function registerExpressionEvaluatorExtension(
+	extension: ExpressionEvaluatorExtension
+): () => void {
+	if (!extension.id.trim()) {
+		throw new Error('Expression evaluator extension id must not be empty.');
+	}
+	expressionEvaluatorExtensions.set(extension.id, extension);
+
+	return () => {
+		if (expressionEvaluatorExtensions.get(extension.id) === extension) {
+			expressionEvaluatorExtensions.delete(extension.id);
+		}
+	};
+}
+
+function evaluateWithExtensions(source: string, scope: NumeralsScope): unknown {
+	for (const extension of expressionEvaluatorExtensions.values()) {
+		const evaluation = extension.evaluate(source, scope);
+		if (evaluation.handled) {
+			return evaluation.value;
+		}
+	}
+	return math.evaluate(source, scope);
+}
+
+function shouldContinueOnRegisteredExtensionError(
+	error: Error,
+	source: string
+): boolean {
+	for (const extension of expressionEvaluatorExtensions.values()) {
+		if (extension.shouldContinueOnError?.(error, source)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+
 /**
  * Evaluates a block of math expressions and returns the results. Each row is evaluated separately
  * and the results are returned in an array. If an error occurs, the error message and the input that
@@ -23,8 +74,8 @@ export function evaluateMathFromSourceStrings(
 	processedSource: string,
 	scope: NumeralsScope,
 	transparentLineIndexes: readonly number[] = [],
-	evaluateExpression: (source: string, scope: NumeralsScope) => unknown = (source, currentScope) => math.evaluate(source, currentScope),
-	shouldContinueOnError?: (error: Error, source: string) => boolean
+	evaluateExpression: (source: string, scope: NumeralsScope) => unknown = evaluateWithExtensions,
+	shouldContinueOnError: (error: Error, source: string) => boolean = shouldContinueOnRegisteredExtensionError
 ): {
 	results: unknown[];
 	inputs: string[];
