@@ -278,12 +278,12 @@ export function processAndRenderNumeralsBlockFromSource(
 			processedBlock.transparentLineIndexes
 		);
 
-	// Phase 6: Use the Unsure formatter only for blocks that contain Unsure syntax.
+	// Select the formatter for the block.
 	const blockFormatter = hasUnsureSyntax
 		? createUnsureAwareFormatter(formatter)
 		: formatter;
 
-	// Phase 7: Handle side effects (result insertions)
+	// Phase 6: Handle side effects (result insertions)
 	handleResultInsertions(
 		evaluationResult.results,
 		processedBlock.blockInfo.insertion_lines,
@@ -294,7 +294,7 @@ export function processAndRenderNumeralsBlockFromSource(
 		el
 	);
 
-	// Phase 8: Render
+	// Phase 7: Render
 	const renderContext: RenderContext = {
 		renderStyle: blockRenderStyle,
 		settings,
@@ -305,7 +305,7 @@ export function processAndRenderNumeralsBlockFromSource(
 
 	renderNumeralsBlock(el, evaluationResult, processedBlock, renderContext);
 
-	// Phase 9: Render warnings (frontmatter errors, cross-note resolution warnings, etc.)
+	// Phase 8: Render warnings (frontmatter errors, cross-note resolution warnings, etc.)
 	const allWarnings = [...crossNoteResult.warnings, ...warnings];
 	for (const warning of allWarnings) {
 		const warningEl = el.createEl('div', { cls: 'numerals-warning' });
