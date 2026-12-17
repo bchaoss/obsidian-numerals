@@ -1,7 +1,7 @@
 import * as math from 'mathjs';
 import type { ResultFormatOverrides, ResultFormatter, FormattedResult } from '../formatting';
 import type { NumeralsScope, NumeralsSettings } from '../numerals.types';
-import { evaluateMathFromSourceStrings } from './evaluator';
+import { registerExpressionEvaluatorExtension } from './evaluator';
 import { parseNumeralsExpression } from './parserExtensions';
 import {
 	calculateMonteCarlo,
@@ -76,40 +76,41 @@ export function shouldContinueAfterUnsureError(error: Error): boolean {
 	return error instanceof UnsureCalculationError;
 }
 
-/**
- * Evaluate a Numerals block and select its formatter, keeping Unsure integration
- * decisions inside this adapter rather than the rendering orchestrator.
- */
-export function evaluateBlockWithUnsureIntegration(
-	processedSource: string,
-	scope: NumeralsScope,
-	transparentLineIndexes: readonly number[],
-	settings: NumeralsSettings,
-	formatter: ResultFormatter
-) {
-	const hasUnsureSyntax = processedSource.includes('~');
-	return {
-		evaluationResult: hasUnsureSyntax
-			? evaluateUnsureBlock(processedSource, scope, transparentLineIndexes, settings)
-			: evaluateMathFromSourceStrings(processedSource, scope, transparentLineIndexes),
-		formatter: hasUnsureSyntax ? createUnsureAwareFormatter(formatter) : formatter,
-	};
-}
+/** Register Unsure as an optional expression evaluator extension. */
+export function registerUnsureEvaluator(
+	getSettings: () => NumeralsSettings
+): () => void {
+	return registerExpressionEvaluatorExtension({
+		id: 'unsure',
+		evaluate(source, scope) {
+			if (!source.includes('~')) {
+				return { handled: false };
+			}
 
-/** Evaluate a block through Numerals' row evaluator with Unsure-specific expression handling. */
-export function evaluateUnsureBlock(
-	processedSource: string,
-	scope: NumeralsScope,
-	transparentLineIndexes: readonly number[],
-	settings: NumeralsSettings
-) {
-	return evaluateMathFromSourceStrings(
-		processedSource,
-		scope,
-		transparentLineIndexes,
-		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
-		shouldContinueAfterUnsureError
-	);
+			try {
+				const parsed = parseNumeralsExpression(source);
+				if (parsed.extensionId !== 'unsure') {
+					return { handled: false };
+				}
+
+				const options = new CalculationOptions({
+					distribution: getSettings().unsureDefaultDistribution,
+					confidenceLevel: getSettings().unsureConfidenceLevel,
+				});
+				const tree = parsed.metadata as UnsureExpressionNode;
+				const result = calculateUnsureExpression(tree, scope, options);
+				const formattedResult = formatUnsureCalculationResult(result);
+				return {
+					handled: true,
+					value: containsRange(tree) ? formattedResult : formattedResult.lower,
+				};
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				throw new UnsureCalculationError(message, getUnsureDisplayErrorName(error));
+			}
+		},
+		shouldContinueOnError: shouldContinueAfterUnsureError,
+	});
 }
 
 function containsRange(node: UnsureExpressionNode): boolean {
