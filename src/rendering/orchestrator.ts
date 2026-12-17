@@ -153,7 +153,7 @@ export function handleResultInsertions(
 
 		const curLine = lineStart + i + 1;
 		const sourceLine = editor.getLine(curLine);
-		const insertionValue = formatNumeralsResult(results[i], formatter, formatOverrides).canonical;
+		const insertionValue = formatter.format(results[i], formatOverrides).canonical;
 
 		// Replace @[variable] or @[variable::oldValue] with @[variable::newValue]
 		const modifiedSource = sourceLine.replace(
@@ -263,22 +263,32 @@ export function processAndRenderNumeralsBlockFromSource(
 	);
 
 	// Phase 5: Evaluate
-	const evaluationResult = evaluateMathFromSourceStrings(
-		processedBlock.processedSource,
-		scope,
-		processedBlock.transparentLineIndexes,
-		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
-		shouldContinueAfterUnsureError
-	);
+	// Keep the original Numerals path unchanged unless the block contains Unsure syntax.
+	const hasUnsureSyntax = processedBlock.processedSource.includes('~');
+	const evaluationResult = hasUnsureSyntax
+		? evaluateMathFromSourceStrings(
+			processedBlock.processedSource,
+			scope,
+			processedBlock.transparentLineIndexes,
+			(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings),
+			shouldContinueAfterUnsureError
+		)
+		: evaluateMathFromSourceStrings(
+			processedBlock.processedSource,
+			scope,
+			processedBlock.transparentLineIndexes
+		);
 
-	// Phase 6: Decorate the shared formatter at the Unsure integration boundary.
-	const unsureFormatter = createUnsureAwareFormatter(formatter);
+	// Phase 6: Use the Unsure formatter only for blocks that contain Unsure syntax.
+	const blockFormatter = hasUnsureSyntax
+		? createUnsureAwareFormatter(formatter)
+		: formatter;
 
 	// Phase 7: Handle side effects (result insertions)
 	handleResultInsertions(
 		evaluationResult.results,
 		processedBlock.blockInfo.insertion_lines,
-		unsureFormatter,
+		blockFormatter,
 		processedBlock.formatOverrides,
 		ctx,
 		app,
@@ -289,7 +299,7 @@ export function processAndRenderNumeralsBlockFromSource(
 	const renderContext: RenderContext = {
 		renderStyle: blockRenderStyle,
 		settings,
-		formatter: unsureFormatter,
+		formatter: blockFormatter,
 		formatOverrides: processedBlock.formatOverrides,
 		preProcessors,
 	};
