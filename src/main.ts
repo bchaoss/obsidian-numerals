@@ -39,6 +39,7 @@ import { getDataviewApi } from './dataview';
 
 import * as math from 'mathjs';
 import { registerUnsureParser } from './unsure/parser';
+import { registerUnsureEvaluator, createUnsureAwareFormatter } from './processing/unsure-adapter';
 
 
 // Modify mathjs internal functions to allow for use of currency symbols
@@ -228,6 +229,7 @@ export default class NumeralsPlugin extends Plugin {
 
 	async onload() {
 		this.register(registerUnsureParser());
+		this.register(registerUnsureEvaluator(() => this.settings));
 		await this.loadSettings();
 		this.updateLocale();
 
@@ -368,7 +370,7 @@ export default class NumeralsPlugin extends Plugin {
 		this.currencyRegistry = CurrencyRegistry.create(this.currencyMap, {
 			fractionDigitsByCode,
 		});
-		this.resultFormatter = createResultFormatter({
+		this.resultFormatter = createUnsureAwareFormatter(createResultFormatter({
 			profile: createNumberFormatProfile(this.settings.numberFormat),
 			currencies: this.currencyRegistry,
 			preProcessors: this.preProcessors,
@@ -376,6 +378,6 @@ export default class NumeralsPlugin extends Plugin {
 				CurrencyPrecisionMode.CurrencyStandard,
 			currencyDisplayMode: this.settings.currencyDisplayMode ??
 				CurrencyDisplayMode.Code,
-		});
+		}));
 	}
 }
