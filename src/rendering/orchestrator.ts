@@ -4,8 +4,7 @@ import type { ResultFormatOverrides, ResultFormatter } from '../formatting';
 import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
-import { evaluateMathFromSourceStrings } from '../processing/evaluator';
-import { createUnsureAwareFormatter, evaluateUnsureBlock } from '../processing/unsure-adapter';
+import { evaluateBlockWithUnsureIntegration } from '../processing/unsure-adapter';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -263,25 +262,13 @@ export function processAndRenderNumeralsBlockFromSource(
 	);
 
 	// Phase 5: Evaluate
-	// Keep the original Numerals path unchanged unless the block contains Unsure syntax.
-	const hasUnsureSyntax = processedBlock.processedSource.includes('~');
-	const evaluationResult = hasUnsureSyntax
-		? evaluateUnsureBlock(
-			processedBlock.processedSource,
-			scope,
-			processedBlock.transparentLineIndexes,
-			settings
-		)
-		: evaluateMathFromSourceStrings(
-			processedBlock.processedSource,
-			scope,
-			processedBlock.transparentLineIndexes
-		);
-
-	// Select the formatter for the block.
-	const blockFormatter = hasUnsureSyntax
-		? createUnsureAwareFormatter(formatter)
-		: formatter;
+	const { evaluationResult, formatter: blockFormatter } = evaluateBlockWithUnsureIntegration(
+		processedBlock.processedSource,
+		scope,
+		processedBlock.transparentLineIndexes,
+		settings,
+		formatter
+	);
 
 	// Phase 6: Handle side effects (result insertions)
 	handleResultInsertions(
