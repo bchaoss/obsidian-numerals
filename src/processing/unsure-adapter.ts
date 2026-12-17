@@ -187,29 +187,3 @@ export function formatUnsureCalculationResult(result: CalculationResult): Unsure
 	};
 }
 
-export function evaluateNumeralsExpression(
-	source: string,
-	scope: NumeralsScope,
-	settings: NumeralsSettings
-): unknown {
-	if (!source.includes('~')) {
-		return math.evaluate(source, scope);
-	}
-	try {
-		const parsed = parseNumeralsExpression(source);
-		if (parsed.extensionId !== 'unsure') {
-			return math.evaluate(source, scope);
-		}
-		const options = new CalculationOptions({
-			distribution: settings.unsureDefaultDistribution,
-			confidenceLevel: settings.unsureConfidenceLevel,
-		});
-		const tree = parsed.metadata as UnsureExpressionNode;
-		const result = calculateUnsureExpression(tree, scope, options);
-		const formattedResult = formatUnsureCalculationResult(result);
-		return containsRange(tree) ? formattedResult : formattedResult.lower;
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		throw new UnsureCalculationError(message, getUnsureDisplayErrorName(error));
-	}
-}
