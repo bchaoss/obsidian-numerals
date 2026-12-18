@@ -3,6 +3,7 @@ import { ILineRenderer } from './ILineRenderer';
 import { PlainRenderer } from './PlainRenderer';
 import { TeXRenderer } from './TeXRenderer';
 import { SyntaxHighlightRenderer } from './SyntaxHighlightRenderer';
+import { UnsureRenderer } from './UnsureRenderer';
 
 /**
  * Factory for creating line renderer instances based on render style.
@@ -39,9 +40,9 @@ export class RendererFactory {
 			case NumeralsRenderStyle.Plain:
 				renderer = new PlainRenderer(); break;
 			case NumeralsRenderStyle.TeX:
-				renderer = new TeXRenderer(); break;
+				renderer = new UnsureRenderer(style); break;
 			case NumeralsRenderStyle.SyntaxHighlight:
-				renderer = new SyntaxHighlightRenderer(); break;
+				renderer = new UnsureRenderer(style); break;
 			default:
 				// This should never happen with TypeScript enum, but provides safety
 				throw new Error(`Unknown render style: ${String(style)}`);
