@@ -1,10 +1,10 @@
 {
-	"id": "numerals",
-	"name": "Numerals",
-	"version": "1.10.2",
-	"minAppVersion": "0.16.0",
-	"description": "Turn any code block into an advanced calculator. Evaluates math expressions on each line of a code block, including units, currency, and optional TeX rendering.",
-	"author": "RyanC",
-	"authorUrl": "https://github.com/gtg922r",
-	"isDesktopOnly": false
+  "id": "numerals-unsure",
+  "name": "Numerals-Unsure",
+  "version": "0.1.0-beta.1",
+  "minAppVersion": "0.16.0",
+  "description": "Extend Numerals with uncertain-range calculations using the ~ operator.",
+  "author": "Numerals-Unsure contributors",
+  "authorUrl": "https://github.com/bchaoss",
+  "isDesktopOnly": false
 }

@@ -1,5 +1,8 @@
 # Numerals
 
+> [!IMPORTANT]
+> This is a modified version of the obsidian plugin [Numerals](https://github.com/gtg922r/obsidian-numerals), introducing uncertain-range calculations using `~` (e.g. `100 / 3~6 → 16.87~32.59`). The calculation method is based on the [Unsure](https://github.com/filiph/unsure) calculator project. To install this version, download the files from the [GitHub Releases](https://github.com/bchaoss/obsidian-numerals-unsure/releases) and install manually.
+
 ![Obsidian Downloads](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%23483699&label=downloads&query=%24%5B%22numerals%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json)
 ![GitHub release](https://img.shields.io/github/v/release/gtg922r/obsidian-numerals?color=%23483699)
 
