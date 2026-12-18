@@ -5,7 +5,8 @@ import { mathjaxLoop } from '../rendering/displayUtils';
 import { parseUnsureExpression, UnsureExpressionNode, UnsureRangeNode } from '../unsure/parser';
 import { BaseLineRenderer } from './BaseLineRenderer';
 import { ILineRenderer } from './ILineRenderer';
-import { RendererFactory } from './RendererFactory';
+import { TeXRenderer } from './TeXRenderer';
+import { SyntaxHighlightRenderer } from './SyntaxHighlightRenderer';
 
 /**
  * Adds Unsure-aware input rendering without changing Numerals' built-in renderers.
@@ -16,7 +17,9 @@ export class UnsureRenderer extends BaseLineRenderer {
 
 	constructor(private readonly style: NumeralsRenderStyle) {
 		super();
-		this.fallback = RendererFactory.createBaseRenderer(style);
+		this.fallback = style === NumeralsRenderStyle.TeX
+			? new TeXRenderer()
+			: new SyntaxHighlightRenderer();
 	}
 
 	renderLine(container: HTMLElement, lineData: LineRenderData, context: RenderContext): void {
