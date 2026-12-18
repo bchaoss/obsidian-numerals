@@ -7,10 +7,6 @@ import { ILineRenderer } from './ILineRenderer';
 import { TeXRenderer } from './TeXRenderer';
 import { SyntaxHighlightRenderer } from './SyntaxHighlightRenderer';
 
-/**
- * Adds Unsure-aware input rendering without changing Numerals' built-in renderers.
- * Ordinary expressions are delegated to the renderer selected by Numerals.
- */
 export class UnsureRenderer extends BaseLineRenderer {
 	private readonly fallback: ILineRenderer;
 
@@ -39,7 +35,7 @@ export class UnsureRenderer extends BaseLineRenderer {
 				handler: (node: math.MathNode): string | undefined => {
 					if (node.type === 'ConstantNode' && typeof (node as math.ConstantNode).value === 'number') {
 						const formatted = math.format((node as math.ConstantNode).value, { notation: 'fixed' });
-						return \`<span class="math-number">\${formatted}</span>\`;
+						return '<span class="math-number">' + formatted + '</span>';
 					}
 					return undefined;
 				},
@@ -77,9 +73,9 @@ function replaceRangePlaceholders(
 ): string {
 	let output = serialized;
 	ranges.forEach((range, index) => {
-		const name = \`__unsure_range_\${index}__\`;
+		const name = '__unsure_range_' + index + '__';
 		const pattern = new RegExp(name.split('').map(char =>
-			char === '_' ? '(?:\\\\\\\\)?_' : char
+			char === '_' ? '(?:\\\\)?_' : char
 		).join(''), 'g');
 		output = output.replace(pattern, format(range));
 	});
@@ -88,30 +84,32 @@ function replaceRangePlaceholders(
 
 function formatModifier(parameters: UnsureParameters): string {
 	if (parameters.distribution === 'uniform') return '@U';
-	if (parameters.normalConfidenceShorthand) return \`\${parameters.confidenceLevel}N\`;
-	return \`@N\${parameters.confidenceLevel}\`;
+	if (parameters.normalConfidenceShorthand) return String(parameters.confidenceLevel) + 'N';
+	return '@N' + parameters.confidenceLevel;
 }
 
 function renderRangeTeX(range: UnsureRangeNode): string {
-	const modifier = range.parameters ? \` \${formatModifier(range.parameters)}\` : '';
-	return \`\\\\left(\${range.lower} \\\\sim \${range.upper}\${modifier}\\\\right)\`;
+	const modifier = range.parameters ? ' ' + formatModifier(range.parameters) : '';
+	return '\\\\left(' + range.lower + ' \\\\sim ' + range.upper + modifier + '\\\\right)';
 }
 
 function renderRangeHtml(range: UnsureRangeNode): string {
-	const modifier = range.parameters ? formatModifier(range.parameters) : '';
-	return \`<span class="unsure-range"><span class="math-number">\${range.lower}</span><span class="math-operator"> ~ </span><span class="math-number">\${range.upper}</span><span class="math-symbol">\${modifier ? \` \${modifier}\` : ''}</span></span>\`;
+	const modifier = range.parameters ? ' ' + formatModifier(range.parameters) : '';
+	return '<span class="unsure-range"><span class="math-number">' + range.lower +
+		'</span><span class="math-operator"> ~ </span><span class="math-number">' +
+		range.upper + '</span><span class="math-symbol">' + modifier + '</span></span>';
 }
 
 function renderUnsureTeX(tree: UnsureExpressionNode, serialized: string): string {
 	const rendered = replaceRangePlaceholders(serialized, collectRanges(tree), renderRangeTeX);
 	return rendered + (tree.kind === 'parameterized'
-		? \`\\\\;\\\\text{\${formatModifier(tree.parameters)}}\`
+		? '\\\\;\\\\text{' + formatModifier(tree.parameters) + '}'
 		: '');
 }
 
 function renderUnsureHtml(tree: UnsureExpressionNode, serialized: string): string {
 	const rendered = replaceRangePlaceholders(serialized, collectRanges(tree), renderRangeHtml);
 	return rendered + (tree.kind === 'parameterized'
-		? \`<span class="math-symbol"> \${formatModifier(tree.parameters)}</span>\`
+		? '<span class="math-symbol"> ' + formatModifier(tree.parameters) + '</span>'
 		: '');
 }
