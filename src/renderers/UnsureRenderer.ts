@@ -1,7 +1,6 @@
 import * as math from 'mathjs';
 import { LineRenderData, NumeralsRenderStyle, RenderContext } from '../numerals.types';
-import { htmlToElements } from '../rendering/displayUtils';
-import { mathjaxLoop } from '../rendering/displayUtils';
+import { htmlToElements, mathjaxLoop } from '../rendering/displayUtils';
 import { parseUnsureExpression, UnsureExpressionNode, UnsureRangeNode } from '../unsure/parser';
 import { BaseLineRenderer } from './BaseLineRenderer';
 import { ILineRenderer } from './ILineRenderer';
@@ -79,15 +78,17 @@ function replaceRangePlaceholders(
 	let output = serialized;
 	ranges.forEach((range, index) => {
 		const name = `__unsure_range_${index}__`;
-		const escaped = name.replace(/_/g, '\\\\_');
+		const pattern = name.split('').map(char => char === '_' ? '(?:\\\\)?_' : char.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const escaped = name.replace(/_/g, '\\\\_');
 		const replacement = format(range);
-		output = output.replace(name, replacement).replace(escaped, replacement);
+		output = output.replace(name, replacement).replace(escaped, replacement);')).join('');
+		const replacement = format(range);
+		output = output.replace(new RegExp(pattern, 'g'), replacement);
 	});
 	return output;
 }
 
 function renderUnsureTeX(tree: UnsureExpressionNode, serialized: string): string {
-	return replaceRangePlaceholders(serialized, collectRanges(tree), range => {
+	const rendered = replaceRangePlaceholders(serialized, collectRanges(tree), range => {
 		const modifier = range.parameters
 			? range.parameters.distribution === 'uniform' ? ' @U'
 				: range.parameters.normalConfidenceShorthand ? ` ${range.parameters.confidenceLevel}N`
@@ -95,10 +96,11 @@ function renderUnsureTeX(tree: UnsureExpressionNode, serialized: string): string
 			: '';
 		return `\\left(${range.lower} \\sim ${range.upper}${modifier}\\right)`;
 	});
+	return rendered + (tree.kind === 'parameterized' ? `\\;\\text{${formatModifier(tree.parameters)}}` : '');
 }
 
 function renderUnsureHtml(tree: UnsureExpressionNode, serialized: string): string {
-	return replaceRangePlaceholders(serialized, collectRanges(tree), range => {
+	const rendered = replaceRangePlaceholders(serialized, collectRanges(tree), range => {
 		const modifier = range.parameters
 			? range.parameters.distribution === 'uniform' ? ' @U'
 				: range.parameters.normalConfidenceShorthand ? ` ${range.parameters.confidenceLevel}N`
@@ -106,4 +108,11 @@ function renderUnsureHtml(tree: UnsureExpressionNode, serialized: string): strin
 			: '';
 		return `<span class="unsure-range"><span class="math-number">${range.lower}</span><span class="math-operator"> ~ </span><span class="math-number">${range.upper}</span><span class="math-symbol">${modifier}</span></span>`;
 	});
+	return rendered + (tree.kind === 'parameterized' ? `<span class="math-symbol"> ${formatModifier(tree.parameters)}</span>` : '');
+}
+
+function formatModifier(parameters: import('../unsure/parser').UnsureParameters): string {
+	if (parameters.distribution === 'uniform') return '@U';
+	if (parameters.normalConfidenceShorthand) return `${parameters.confidenceLevel}N`;
+	return `@N${parameters.confidenceLevel}`;
 }
