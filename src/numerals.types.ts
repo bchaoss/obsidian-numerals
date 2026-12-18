@@ -69,6 +69,8 @@ interface CurrencySymbolMapping {
 }
 
 export interface NumeralsSettings {
+	unsureDefaultDistribution: 'normal' | 'uniform';
+	unsureConfidenceLevel: number;
 	resultSeparator: string;
 	layoutStyle: NumeralsLayout;
 	alternateRowColor: boolean;
@@ -100,6 +102,8 @@ export interface NumeralsSettings {
 
 
 export const DEFAULT_SETTINGS: NumeralsSettings = {
+	unsureDefaultDistribution: 'normal',
+	unsureConfidenceLevel: 95,
 	resultSeparator: 					" → ",
 	layoutStyle:						NumeralsLayout.TwoPanes,
 	alternateRowColor: 					true,

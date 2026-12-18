@@ -5,6 +5,7 @@ import { RendererFactory } from '../renderers';
 import { getScopeFromFrontmatter } from '../processing/scope';
 import { preProcessBlockForNumeralsDirectives } from '../processing/preprocessor';
 import { evaluateMathFromSourceStrings } from '../processing/evaluator';
+import { evaluateNumeralsExpression, formatNumeralsResult } from '../processing/unsure-adapter';
 import { resolveCrossNoteReferences } from '../processing/crossNoteResolver';
 import { prepareLineData } from './linePreparation';
 import { findEditorForPath } from './editorNavigation';
@@ -152,7 +153,7 @@ export function handleResultInsertions(
 
 		const curLine = lineStart + i + 1;
 		const sourceLine = editor.getLine(curLine);
-		const insertionValue = formatter.format(results[i], formatOverrides).canonical;
+		const insertionValue = formatNumeralsResult(results[i], formatter, formatOverrides).canonical;
 
 		// Replace @[variable] or @[variable::oldValue] with @[variable::newValue]
 		const modifiedSource = sourceLine.replace(
@@ -265,7 +266,8 @@ export function processAndRenderNumeralsBlockFromSource(
 	const evaluationResult = evaluateMathFromSourceStrings(
 		processedBlock.processedSource,
 		scope,
-		processedBlock.transparentLineIndexes
+		processedBlock.transparentLineIndexes,
+		(expression, currentScope) => evaluateNumeralsExpression(expression, currentScope, settings)
 	);
 
 	// Phase 6: Handle side effects (result insertions)

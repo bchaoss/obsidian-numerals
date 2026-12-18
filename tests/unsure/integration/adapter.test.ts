@@ -1,0 +1,94 @@
+import { NumeralsScope, DEFAULT_SETTINGS } from '../../../src/numerals.types';
+import {
+	clearParserExtensions,
+} from '../../../src/processing/parserExtensions';
+import { registerUnsureParser } from '../../../src/unsure/parser';
+import {
+	evaluateNumeralsExpression,
+	formatNumeralsResult,
+	formatUnsureCalculationResult,
+} from '../../../src/processing/unsure-adapter';
+import { evaluateMathFromSourceStrings } from '../../../src/processing/evaluator';
+import { createResultFormatter } from '../../../src/formatting';
+import { createNumberFormatProfile } from '../../../src/formatting/numberFormat';
+
+describe('Unsure integration adapter', () => {
+	let unregister: (() => void) | undefined;
+
+	beforeEach(() => {
+		clearParserExtensions();
+		unregister = registerUnsureParser();
+	});
+
+	afterEach(() => {
+		unregister?.();
+		clearParserExtensions();
+	});
+
+	test('keeps ordinary expressions on the Numerals mathjs path', () => {
+		const scope = new NumeralsScope();
+		expect(evaluateNumeralsExpression('2 + 3', scope, DEFAULT_SETTINGS)).toBe(5);
+	});
+
+	test('returns numeric interval endpoints for Numerals formatting', () => {
+		const result = formatUnsureCalculationResult({
+			lower: 1.23456,
+			upper: 6.78901,
+			isInvalid: false,
+		} as never);
+		expect(result).toEqual({
+			kind: 'unsure-interval',
+			lower: 1.23456,
+			upper: 6.78901,
+		});
+	});
+
+	test('formats both interval endpoints with Numerals before joining them', () => {
+		const formatter = createResultFormatter({
+			profile: createNumberFormatProfile(DEFAULT_SETTINGS.numberFormat),
+		});
+		const result = formatNumeralsResult({
+			kind: 'unsure-interval',
+			lower: 1.23456,
+			upper: 6.78901,
+		}, formatter);
+		const lower = formatter.format(1.23456);
+		const upper = formatter.format(6.78901);
+
+		expect(result.text).toBe(`${lower.text}~${upper.text}`);
+		expect(result.tex).toBe(`${lower.tex} \\sim ${upper.tex}`);
+		expect(result.canonical).toBe(`${lower.canonical}~${upper.canonical}`);
+	});
+
+	test('routes range expressions through the Unsure core', () => {
+		const scope = new NumeralsScope();
+		const result = evaluateNumeralsExpression('3~6', scope, DEFAULT_SETTINGS);
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
+	});
+
+	test('evaluates nested functions with sampled arguments', () => {
+		const scope = new NumeralsScope();
+		const result = evaluateNumeralsExpression('sqrt(3~6)', scope, DEFAULT_SETTINGS);
+		expect(result).toMatchObject({ kind: 'unsure-interval' });
+	});
+
+	test('does not treat an at modifier as an Unsure syntax marker', () => {
+		const scope = new NumeralsScope();
+		expect(() => evaluateNumeralsExpression('2 @N95', scope, DEFAULT_SETTINGS))
+			.toThrow(SyntaxError);
+	});
+
+	test('continues evaluating later lines after an invalid Unsure expression', () => {
+		const scope = new NumeralsScope();
+		const result = evaluateMathFromSourceStrings(
+			'6~3\n2 + 2',
+			scope,
+			[],
+			(source, currentScope) => evaluateNumeralsExpression(source, currentScope, DEFAULT_SETTINGS)
+		);
+		expect(result.results).toEqual([undefined, 4]);
+		expect(result.inputs).toEqual(['6~3', '2 + 2']);
+		expect(result.errorInput).toBe('6~3');
+		expect(result.errorMsg?.name).toBe('UnsureCalculationError');
+	});
+});
