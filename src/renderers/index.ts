@@ -10,3 +10,5 @@ export { PlainRenderer } from './PlainRenderer';
 export { TeXRenderer } from './TeXRenderer';
 export { SyntaxHighlightRenderer } from './SyntaxHighlightRenderer';
 export { RendererFactory } from './RendererFactory';
+
+export { UnsureRenderer } from './UnsureRenderer';
