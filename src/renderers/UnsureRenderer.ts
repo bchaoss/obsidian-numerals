@@ -90,7 +90,7 @@ function formatModifier(parameters: UnsureParameters): string {
 
 function renderRangeTeX(range: UnsureRangeNode): string {
 	const modifier = range.parameters ? ' ' + formatModifier(range.parameters) : '';
-	return '\\\\left(' + range.lower + ' \\\\sim ' + range.upper + modifier + '\\\\right)';
+	return '\\left(' + range.lower + ' \\sim ' + range.upper + modifier + '\\right)';
 }
 
 function renderRangeHtml(range: UnsureRangeNode): string {
@@ -103,7 +103,7 @@ function renderRangeHtml(range: UnsureRangeNode): string {
 function renderUnsureTeX(tree: UnsureExpressionNode, serialized: string): string {
 	const rendered = replaceRangePlaceholders(serialized, collectRanges(tree), renderRangeTeX);
 	return rendered + (tree.kind === 'parameterized'
-		? '\\\\;\\\\text{' + formatModifier(tree.parameters) + '}'
+		? '\\;\\text{' + formatModifier(tree.parameters) + '}'
 		: '');
 }
 
