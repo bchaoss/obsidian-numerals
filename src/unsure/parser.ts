@@ -14,15 +14,16 @@ import {
 } from '../processing/parserExtensions';
 
 const NUMBER = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
-const MODIFIER_PATTERN = /@(?:n(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)n|u)/i;
+const MODIFIER_PATTERN = /@(?:n(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)n|(\d+(?:\.\d+)?)|u)/i;
 const RANGE_PATTERN = new RegExp(
-	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|u)))?',
+	'(^|[^\\w.])([+-]?' + NUMBER + ')\\s*(~)\\s*([+-]?' + NUMBER + ')(?![\\w.])(?:\\s*(@(?:n\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?n|\\d+(?:\\.\\d+)?|u)))?',
 	'gi'
 );
 
 export interface UnsureParameters {
 	distribution?: 'normal' | 'uniform';
 	confidenceLevel?: number;
+	normalConfidenceShorthand?: boolean;
 }
 
 export interface UnsureRangeNode {
@@ -106,11 +107,16 @@ function parseModifier(modifier: string): UnsureParameters {
 	const match = MODIFIER_PATTERN.exec(modifier);
 	if (!match) throw new SyntaxError('Invalid unsure parameter modifier: ' + modifier);
 	if (modifier.toLowerCase() === '@u') return { distribution: 'uniform' };
-	const confidenceLevel = Number(match[1] ?? match[2]);
+	const isNormalConfidenceShorthand = match[3] !== undefined;
+	const confidenceLevel = Number(match[1] ?? match[2] ?? match[3]);
 	if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 100) {
 		throw new RangeError('Confidence level must be greater than 0 and less than 100.');
 	}
-	return { distribution: 'normal', confidenceLevel };
+	return {
+		...(!isNormalConfidenceShorthand ? { distribution: 'normal' as const } : {}),
+		confidenceLevel,
+		...(isNormalConfidenceShorthand ? { normalConfidenceShorthand: true } : {}),
+	};
 }
 
 function extractRanges(source: string): {
@@ -122,15 +128,17 @@ function extractRanges(source: string): {
 	const transformed = source.replace(
 		RANGE_PATTERN,
 		(raw, prefix: string, lowerText: string, operator: '~', upperText: string, modifier?: string) => {
-			const placeholder = '__unsure_range_' + index++ + '__';
 			const lower = Number(lowerText);
 			const upper = Number(upperText);
 			if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
 				throw new SyntaxError('Invalid unsure range: ' + raw);
 			}
+			const parameters = modifier ? parseModifier(modifier) : undefined;
+			if (lower === upper) return prefix + lowerText;
+
+			const placeholder = '__unsure_range_' + index++ + '__';
 			ranges.set(placeholder, {
-				kind: 'range', operator, lower, upper, raw,
-				parameters: modifier ? parseModifier(modifier) : undefined,
+				kind: 'range', operator, lower, upper, raw, parameters,
 			});
 			return prefix + placeholder;
 		}
@@ -197,9 +205,12 @@ function toUnsureTree(
 /** Parse Unsure range syntax while preserving the surrounding mathjs AST. */
 export function parseUnsureExpression(source: string): ParsedUnsureExpression {
 	const trimmed = source.trimEnd();
-	const outerModifier = trimmed.match(/^(.*\))\s+(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|u))$/i);
+	const outerModifier = trimmed.match(/^(.*\))\s+(@(?:n\d+(?:\.\d+)?|\d+(?:\.\d+)?n|\d+(?:\.\d+)?|u))$/i);
 	const expressionSource = outerModifier ? outerModifier[1] : source;
 	const extracted = extractRanges(expressionSource);
+	if (extracted.source.includes('~')) {
+		throw new SyntaxError('Incomplete range near ~.');
+	}
 	const mathNode = mathParse(extracted.source);
 	const tree = toUnsureTree(mathNode, extracted.ranges);
 	return {
@@ -216,10 +227,7 @@ export function registerUnsureParser(): () => void {
 	return registerParserExtension({
 		id: 'unsure',
 		parse(source): ParserExtensionResult | null {
-			RANGE_PATTERN.lastIndex = 0;
-			const hasRange = RANGE_PATTERN.test(source);
-			RANGE_PATTERN.lastIndex = 0;
-			if (!hasRange) return null;
+			if (!source.includes('~')) return null;
 			const parsed = parseUnsureExpression(source);
 			return { node: parsed.mathNode, metadata: parsed.tree };
 		},

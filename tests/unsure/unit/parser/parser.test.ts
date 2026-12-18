@@ -17,6 +17,16 @@ describe('Unsure expression parser', () => {
 		expect(result.tree).toMatchObject({ kind: 'range', lower, upper, operator: '~' });
 	});
 
+	test('parses a degenerate range as a constant', () => {
+		const result = parseUnsureExpression('3~3');
+		expect(result.tree).toMatchObject({
+			kind: 'constant',
+			value: { value: 3 },
+		});
+		expect(result.tree.kind).toBe('constant');
+		expect(result.mathNode).toBeInstanceOf(math.ConstantNode);
+	});
+
 	test.each([
 		['+', '3~6 + 2~4'],
 		['-', '3~6 - 2~4'],
@@ -47,6 +57,18 @@ describe('Unsure expression parser', () => {
 			kind: 'parameterized',
 			parameters: { distribution: 'normal', confidenceLevel: 95 },
 			expression: { kind: 'parenthesis', expression: { kind: 'operator', operator: '+' } },
+		});
+	});
+
+
+	test('parses the Normal confidence shorthand', () => {
+		const result = parseUnsureExpression('3~6 @90');
+		expect(result.tree).toMatchObject({
+			kind: 'range',
+			parameters: {
+				confidenceLevel: 90,
+				normalConfidenceShorthand: true,
+			},
 		});
 	});
 
@@ -83,6 +105,10 @@ describe('Unsure expression parser', () => {
 	test('retains the original mathjs AST', () => {
 		const result = parseUnsureExpression('sqrt(3~6)');
 		expect(result.mathNode).toBeInstanceOf(math.FunctionNode);
+	});
+
+	test.each(['3~', '~3', '3~x'])('rejects incomplete range %s', source => {
+		expect(() => parseUnsureExpression(source)).toThrow('Incomplete range near ~.');
 	});
 
 	test('rejects malformed surrounding math syntax', () => {
